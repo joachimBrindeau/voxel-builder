@@ -1,6 +1,6 @@
 # lean-seo Settings Workflow
 
-Configure a lean-seo SEO surface — metadata, schema, markdown-for-agents, or crawl/permalinks/linking — for a Voxel CPT, correctly and site-agnostically. This is a **routing** workflow: pick the surface, then follow that route's phases. Every route shares one substrate (option store + field catalog + Voxel guard layer) documented in [`../references/voxel/lean-seo-settings-substrate.md`](../references/voxel/lean-seo-settings-substrate.md) — read it before any route.
+Configure a lean-seo SEO surface — metadata, generated OG images, schema, markdown-for-agents, or crawl/permalinks/linking — for a Voxel CPT, correctly and site-agnostically. This is a **routing** workflow: pick the surface, then follow that route's phases. Every route shares one substrate (option store + field catalog + Voxel guard layer) documented in [`../references/voxel/lean-seo-settings-substrate.md`](../references/voxel/lean-seo-settings-substrate.md) — read it before any route.
 
 Mandatory companion reads before configuring: the substrate reference (above), plus the one surface reference for your route (linked per route below). These carry the exact option keys, token dialects, and Voxel resolvers; this workflow carries the *process*.
 
@@ -21,7 +21,7 @@ Halt and resolve before mutating:
 - Site slug or target CPT/taxonomy is unknown.
 - The CPT's field/relation keys have not been read from the live field catalog (`lean_seo_available_field_groups`) — never guess a Voxel field key.
 - You are about to write with the wrong token dialect for the surface (see substrate §token dialects).
-- The write path would bypass `lean_seo_settings_set()` / the markdown option / the schema option.
+- The write path would bypass the supported surface owner: settings store, OG profile tools, markdown option or schema store.
 - Verification (Phase V) cannot run.
 
 ## Entry criteria (all routes)
@@ -36,6 +36,7 @@ Halt and resolve before mutating:
 | Surface | Route | Surface reference | Option / store |
 |---|---|---|---|
 | Title, description, canonical, OG/Twitter, per-CPT noindex | §Route M — Metadata | [`lean-seo-metadata.md`](../references/voxel/lean-seo-metadata.md) | `lean_seo_meta` |
+| Dynamic generated OG cards, featured-image composition, EF branding | §Route O — OG Images | [`lean-seo-og-images.md`](../references/voxel/lean-seo-og-images.md) | `lean_seo_og_images` (separate from metadata fallbacks) |
 | JSON-LD structured data (incl. Voxel relations) | §Route S — Schema | [`lean-seo-schema.md`](../references/voxel/lean-seo-schema.md) | `lean_seo_schema:{target}` (+ index `lean_seo_schema_targets`) |
 | Markdown-for-agents `.md` twin | §Route K — Markdown | [`lean-seo-markdown.md`](../references/voxel/lean-seo-markdown.md) | `lean_seo_markdown_field_maps` (JSON string) |
 | Sitemap / robots / noindex / permalink parent / internal linking | §Route C — Crawl & Permalinks | [`crawl-permalinks-linking-reference.md`](../references/voxel/lean-seo-crawl-permalinks.md) | `lean_seo_crawl` / `lean_seo_noindex` / `lean_seo_tweak` (lists) / `lean_seo_permalink_default` / `lean_seo_linking` |
@@ -82,6 +83,22 @@ Reference: [`lean-seo-metadata.md`](../references/voxel/lean-seo-metadata.md). D
    OG image is an **attachment ID**, not a URL. Unscoped kinds (separator, twitter card, global OG) use their bare key. Note the site's `title_meta_key` default is `'h1'` (Voxel) — on a differently-keyed site set the `lean_seo_title_meta_key` filter.
 
 **Exit:** `wp option get lean_seo_meta` shows the new `<kind>_<cpt>` scoped rows.
+
+---
+
+## Route O — OG Images
+
+Reference: [`lean-seo-og-images.md`](../references/voxel/lean-seo-og-images.md). Dialect: typed native `@source` bindings in ordered slot fallback chains, not metadata `%token%` strings.
+
+**Entry:** Phase 0 done; public targets, dynamic catalogs and exact profile/default snapshots captured.
+
+**Actions:**
+
+1. Follow the reference's inventory → canonical design → save/preview/generate → public acceptance sequence. Complete SEO setup closes this route separately from metadata: a default image row is not dynamic generated-card configuration.
+2. Inherit EF branding, bind subject featured images dynamically, and prove missing-photo fallback and actual font output before bulk backfill.
+3. Reconcile every published subject with ready generated state and its served OG/Twitter image. Keep empty targets, font warnings, queued work and failed generation explicit.
+
+**Exit:** Required subjects are generated and publicly verified, representative admin previews and image pixels are accepted, and rollback/readback evidence exists. Continue to applicable Phase V checks; OG-only work does not require unrelated sitemap/schema changes.
 
 ---
 
