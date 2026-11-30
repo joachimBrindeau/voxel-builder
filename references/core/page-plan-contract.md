@@ -40,8 +40,18 @@ this contract block.
 | Breakpoint | `cols` track string | Row gap | Column gap | Justify items |
 |---|---|---|---|---|
 | desktop (≥1024) | `1fr 2fr` | `lg` | `lg` | `start` |
-| tablet (640–1023) | `1fr 1fr` | `md` | `md` | `start` |
-| mobile (<640) | `1fr` | `md` | — | `start` |
+| tablet (768–1023.98) | `1fr 1fr` | `md` | `md` | `start` |
+| mobile (≤767.98) | `1fr` | `md` | — | `start` |
+
+Verify breakpoint boundaries against the current renderer/CSS before using this example.
+For every grid host, including nested structural grids, fill all five columns at every
+breakpoint. When preserving native spacing, name the token/default and its source rule;
+record CSS-initial alignment explicitly and mark single-track column gaps as having no
+inter-column effect. Measure the baseline rather than substituting authored lengths.
+If moving standalone media inline, inspect native structural selectors such as `:has`
+that add edge clearance: unchanged grid settings can produce a smaller computed row gap
+when the edge shell disappears. Record baseline and expected post-change policies
+separately, then verify the selector and computed gaps after rendering.
 
 Track ratio guidance: `1fr` (single column), `1fr 1fr` (50/50), `1fr 2fr` (33/67 — sidebar left), `2fr 1fr` (67/33 — sidebar right), `1fr 1fr 1fr` (thirds — specs grid), `1fr 1fr 1fr 1fr` (quarters — counter row of atomic items). Let the content's hierarchy decide column count; prefer more sections over more columns. Mobile always collapses to `1fr` unless the section is a small counter row of atomic items. For **asymmetric / bento masonry** sections (a hero card + smaller peers, sized by content rather than a uniform grid) — the size=hierarchy rule, content→span decision table, and the rectangle-tiling invariant (`Σ(col_span × row_span) == cols × rows_used`, no holes) — see [`../ef/masonry.md`](../ef/masonry.md).
 
@@ -110,6 +120,22 @@ The migration-preservation criterion compares the plan against the rendered text
 
 **Exit:** every section that appeared in §2c has Improvements-log (if applicable) + Layout map + Blueprint; every cell is filled (empty cells where data is genuinely empty are marked `(empty)` not blank); every Blueprint row has a Widget placement row.
 
+
+## Reconciling preservation-scoped revisions
+
+Before review, distinguish the changed section from frozen page context. Inventory populated
+native core values as well as custom fields; an abbreviated field projection is not evidence
+that an excerpt or body is empty. Describe preserved relations by their actual runtime owner
+(native breadcrumb, explicit anchor, or query), rather than inventing dynamic traversals to
+satisfy a generic predicate.
+
+When a criterion conflicts with preserved valid structure, record its exact affected scope,
+source evidence, reason, and positive replacement check in §2f. For example, verify a changed
+section's H2/H3 outline while retaining the frozen document's sole title-bound hero H1;
+justify retained section density against measured peers and existing content purposes rather
+than adding unsupported material to reach a median. Submit these applicability decisions to
+review, rerun only affected criteria after correction, and bind their results to the revised
+Plan hash. A scoped override must still test the feature it protects; it is not a blanket pass.
 
 ## Plan Document Structure (the artifact at `/tmp/plan-<post_id>.md`)
 

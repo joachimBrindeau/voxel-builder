@@ -2,7 +2,8 @@
 
 Audit a rendered Voxel/Elementor page or template without changing state. A request that
 already specifies a mutation belongs to its owning mutation workflow, which performs its
-own baseline instead of entering audit first.
+own baseline. A separate audit is appropriate when the user requests an independent
+report as a deliverable, including before a contingent repair.
 
 ## When To Use
 
@@ -12,10 +13,12 @@ own baseline instead of entering audit first.
 
 ## When Not To Use
 
-- Apply fixes: route approved findings to build, known-fix, CPT repair, settings, curation,
-  or performance according to source owner.
-- Create a new page/template: use `workflows/build.md`.
-- Diagnose only performance metrics: use `workflows/performance.md`.
+- Create or repair a page/template: use the [owner for that deliverable](README.md).
+  This workflow returns findings and proposed handoffs, not applied fixes.
+- Attribute a measured speed, payload, cache or query problem: use
+  [`performance.md`](performance.md) even in read-only mode. Record incidental timing
+  signals here, but do not treat them as bottleneck attribution. If both reports are
+  requested, share the baseline and keep the verdicts separate.
 
 ## Entry Criteria
 
@@ -62,12 +65,9 @@ recorded.
 **Exit:** Shared stored, data, role, index, and schema evidence is available without
 per-leaf repeated discovery.
 
-When the request expands from a rendered target to every Voxel record or taxonomy
-term, stop this page/template route and hand the target site to
-[`integrity-loop.md`](integrity-loop.md). Consume its report only as record-level
-evidence; this workflow remains the owner for page/template structure and rendered
-behavior. Route each returned record finding by its declared `handoffWorkflow` rather
-than treating the integrity report as authorization to mutate.
+When a request adds a whole-population record/term scan, assign that deliverable to
+[`integrity-loop.md`](integrity-loop.md). Keep any requested rendered-page verdict here.
+Consume record findings as evidence, not authorization to mutate.
 
 ## Phase 2 - Inventory Global And Leaf Scopes
 
@@ -91,14 +91,12 @@ separate; no leaf appears twice.
 
 **Entry:** Phase 2 manifests are non-overlapping.
 
-1. Partition widget/section criteria into homogeneous batches of 5-10 leaves for
-   `voxel-widget-builder` in audit mode or the applicable read-only specialist.
-2. Partition browser verification into 5-10 URL/surface leaves per batch. Use unique
-   browser sessions per URL within a bounded wave.
-3. Run at most the host concurrency cap of batches (default four), validate each wave, and
-   retry rejected leaves at most twice.
-4. Require one leaf envelope per scope with positive evidence for passes and exact evidence
-   for findings.
+1. Use [Bounded Atomic Dispatch Phases 1–3](../references/core/parallel-dispatch.md)
+   for widget/section criteria (`voxel-widget-builder` in audit mode or the
+   applicable specialist) and separate browser URL/surface leaves. Use a unique
+   browser session per URL.
+2. Require one leaf envelope per scope with positive evidence for passes and exact
+   evidence for findings.
 
 **Exit:** Leaf result coverage equals the Phase 2 manifests; every leaf is valid or
 explicitly blocked.
@@ -131,16 +129,10 @@ acceptance test; suspected findings remain visibly separate.
 1. Produce one report with target/fingerprint, coverage manifest, global/section/widget
    findings, suspected items, underused data, and blocked evidence.
 2. Sort by severity, tier, then scope id. Do not mix fixes into the report.
-3. Map each confirmed finding to exactly one owning workflow:
-
-   | Source owner | Handoff workflow |
-   |---|---|
-   | `_elementor_data` general structure/widget | `workflows/build.md` |
-   | documented defect signature | `workflows/fix-known.md` |
-   | CPT definition/runtime | `workflows/cpt-repair.md` |
-   | Voxel record/content/relation | `workflows/curation.md` |
-   | lean-seo output | `workflows/settings.md` |
-   | measured performance | `workflows/performance.md` |
+3. Assign each confirmed finding one proposed receiving workflow using the
+   [ownership index](README.md): for example, wrong native assignment → CPT repair;
+   correct assignment with a wrong tree → its template owner; a reproducibly slow
+   query → performance. Keep suspected findings as questions, not approved repairs.
 
 4. For an approved handoff, pass finding ids, owned paths, evidence, acceptance tests, and
    baseline fingerprint. The receiving workflow performs its own rollback/confirmation gate.

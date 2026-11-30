@@ -5,19 +5,20 @@ source: article, service page, glossary term, local page, event page, product
 page, or Voxel CPT record. This workflow produces reader-facing FAQ content; it
 does not produce schema.
 
-## When to Use
+## Route boundary
 
-- The user asks to write, improve, audit, or regenerate FAQ questions and answers.
-- The user provides a URL, post ID, Voxel record, draft text, or content packet.
-- A Voxel field such as `faq` needs content, but the write/apply step is separate.
+Use this route when the requested deliverable is visible Q&A copy or a review of that
+Q&A alone, including a bulk FAQ-only request. A `faq` field is not a routing signal by
+itself:
 
-## When NOT to Use
-
-- Schema-only work (`FAQPage`, `QAPage`, JSON-LD) - use the lean-seo/schema route.
-- Generic SEO audits with no FAQ authoring request - use `audit.md` or
-  `settings.md`.
-- Thin pages where the body itself is missing - fix core content first; FAQ
-  cannot compensate for a weak page.
+- For a multi-field quality report, use [`content-review.md`](content-review.md) and
+  apply the FAQ standard only to its FAQ fields. For a coordinated profile, imported
+  Video completion, or geo-child, the parent workflow owns its embedded FAQ lane.
+- For repairing only how approved rows render, use the owning template route from the
+  [index](README.md). For JSON-LD only (`FAQPage`, `QAPage`), use
+  [`settings.md`](settings.md). Neither asks for new Q&A.
+- If the body cannot support useful follow-up questions, hold FAQ authoring and hand off
+  a separately requested body task to [`content-generation.md`](content-generation.md).
 
 ## Entry Criteria
 
@@ -36,17 +37,21 @@ If the source content is missing, ask for it before Phase 0.
 
 **Actions:**
 
-1. Identify the source-of-truth owner: WordPress post content, Voxel `faq`
-   repeater, Voxel body/description fields, Elementor static JSON, or pasted text.
+1. Resolve the evidence source and destination separately: WordPress body, Voxel
+   repeater, Elementor static rows, or pasted text. For a requested Voxel apply to
+   an absent repeater, hold the write pending [field-definition repair](cpt-repair.md).
+   Re-read stored values after provisioning before preparing the FAQ delta.
 2. Fetch the full source content. For Voxel records, use `wpdev voxel:fields` and
-   `wpdev voxel:data`; for live pages, capture rendered text/HTML as needed.
+   `wpdev voxel:data`; for live pages, capture rendered text/HTML as needed. Freeze
+   the requested mode: review existing rows, author candidates, or author and apply.
 3. Capture existing FAQ rows, if present, without overwriting them.
 4. Write a compact source packet in memory or `/tmp/faq-source-<slug>.md` with:
    title/H1, content type, target audience, source sections/fields, existing FAQ,
    local/place facts, claims that must not be invented, and target output count.
 
-**Exit:** source packet contains enough evidence to support FAQ answers; owner is
-known; existing FAQ state is preserved.
+**Exit:** The owner and frozen source packet are known. Authoring requires enough
+source evidence for useful rows; review may proceed with limited evidence and mark
+unsupported claims `needs-source` or `reject`. Existing rows remain unchanged.
 
 ## Phase 1 - Load Standards and SEO Methodology
 
@@ -71,6 +76,9 @@ length targets.
 
 **Actions:**
 
+For review-only, inventory all existing rows by intent and pass them unchanged to
+Phase 4. For authoring:
+
 1. Classify page type and intent:
    - article: informational follow-up
    - service: eligibility/process/cost/duration/risk/next step
@@ -87,13 +95,14 @@ length targets.
    - are boilerplate across many pages;
    - would make a glossary term page look template-farmed.
 4. Select the final target set, normally 3-6 rows for an embedded section or
-   enough rows for 800+ words on a standalone FAQ page.
+   enough rows to satisfy the standard for a standalone FAQ page.
 
-**Exit:** final question plan lists selected and rejected questions with reasons.
+**Exit:** Review inventory covers every current row, or the authoring plan lists selected and rejected questions with reasons.
 
 ## Phase 3 - Author FAQ Rows
 
-**Entry:** Phase 2 question plan complete.
+**Entry:** Phase 2 question plan complete and authoring was requested. Review-only runs
+skip this phase and take existing rows to Phase 4.
 
 **Actions:**
 
@@ -101,50 +110,46 @@ length targets.
    bounded waves through `references/core/parallel-dispatch.md`.
 2. Pass each item a stable scope id, source packet, question plan, target language,
    content type, output count, and FAQ writing standard.
-3. Require one leaf envelope per content item using the table shape from
-   `faq-authoring.md`:
+3. Require one leaf envelope per content item using the authoring standard’s
+   [output shape](../references/voxel/faq-authoring.md#output-shape):
    `question`, `answer`, `intent`, `evidence`, `word_count`, `confidence`.
 
 **Exit:** candidate FAQ rows exist with evidence and word counts.
 
 ## Phase 4 - QA and Revision Gate
 
-**Entry:** Phase 3 rows returned.
+**Entry:** Phase 3 candidates returned or Phase 2 identified the full set of existing rows.
 
-**Actions:**
+1. Apply the standard's [QA gate](../references/voxel/faq-authoring.md#qa-gate), including
+   its [answer length and standalone minimum](../references/voxel/faq-authoring.md#checklist-derived-rules)
+   and [explicit exclusions and rich-text checks](../references/voxel/faq-authoring.md#explicit-lexical-exclusions-and-rich-text).
+   Check glossary rows are after the main body; reject unsupported service/product/YMYL
+   guarantees, prices, outcomes, or advice.
+2. For authoring, revise or reject `needs-source` or `reject` rows. For review-only,
+   record evidence and a verdict for each row without rewriting it.
 
-1. Validate every row against the QA gate in `faq-authoring.md`.
-2. Enforce length:
-   - default 40-80 words per answer;
-   - ideal 45-60 for simple answers;
-   - 90-160 only when complexity or compliance requires it;
-   - standalone FAQ page total must reach 800+ words.
-3. Enforce page-type gates:
-   - glossary: optional, term-specific, after the main body, no boilerplate;
-   - local: locally specific and source-supported;
-   - service/product/YMYL: no unsupported guarantees, prices, outcomes, or advice.
-4. Revise or reject any `needs-source` or `reject` row. Do not invent facts to
-   rescue a weak question.
-
-**Exit:** final rows are all `supported`, non-duplicative, self-contained, and
-page-type appropriate.
+**Exit:** Final candidates are supported, non-duplicative, self-contained and page-type
+appropriate, or every reviewed row has an evidence-backed verdict. Review findings do
+not authorize apply.
 
 ## Phase 5 - Output or Apply
 
-**Entry:** Phase 4 passed.
+**Entry:** Phase 4 produced approved candidates or review-only verdicts.
 
-**Actions:**
+1. Deliver the FAQ table and, when useful, repeater-ready `question`/`answer` JSON
+   mapped to the live row keys. Review-only ends with verdicts and findings, not new rows.
+2. When the authorized apply targets record values, use [curation's edit gates](curation.md#edit).
+   If using `voxel:apply-content`, follow the [FAQ-only preservation gate](../references/voxel/faq-authoring.md#faq-only-apply-preservation)
+   for the fresh excerpt, prepared hash and non-FAQ before/after proof. Pass approved
+   rows and their fingerprint to the coordinator; it writes once. A caller using FAQ as
+   a shared subflow takes approved rows from Phase 4 and keeps its own write gate.
+3. An existing correct dynamic binding needs no template edit. For a static-row
+   destination, perform only the template handoff; do not create a parallel repeater.
+   An authorized static-row update or new/defective binding goes to the
+   [template owner](README.md) with approved rows, exact node path and expected render.
 
-1. Default output: provide the FAQ table and, when useful, a Voxel repeater-ready
-   JSON array with `question` and `answer` keys.
-2. If the user explicitly asked to write/apply to the site, enter
-   [`curation.md`](curation.md) for the actual mutation. The orchestrator writes
-   once after backup/read-back gates; the `voxel-faq-author` subagent never writes.
-3. If the FAQ belongs in an Elementor template, enter [`build.md`](build.md) for
-   render changes after content approval.
-
-**Exit:** FAQ content is delivered, or a separate write workflow has been routed
-with source owner and rollback plan known.
+**Exit:** Rows or verdicts are delivered; any authorized write has an evidence-backed
+receipt or an explicit pending/blocked handoff. An apply request is not satisfied by a handoff alone.
 
 ## Phase 6 - Verification
 
@@ -152,13 +157,16 @@ with source owner and rollback plan known.
 
 **Actions:**
 
-1. Static verification: re-run the Phase 4 QA gate on the final output.
+1. Static verification: re-run the Phase 4 QA gate on the final rows, or verify complete
+   review-only row coverage and evidence for each verdict.
 2. If written to WordPress/Voxel, read back the stored field and confirm equality.
-3. If rendered on a page, use the browser verification pattern from `build.md`
-   Phase 6: screenshot, rendered text, no tag leakage, no console/page errors.
+3. If rendered on a page, use the [browser verification checklist](../references/verification/browser.md#standard-verification-checklist-the-subagent-returns-passfail-per-item).
+   Expand each accordion to verify full text and actual paragraph/emphasis/list elements.
+   This is FAQ acceptance, not a separate page audit.
 4. Record deferred verification when the page is not live yet; do not mark it done.
 
-**Exit:** final FAQ is either statically validated or live-verified with read-back.
+**Exit:** Review coverage is complete, draft rows are statically validated, or the
+requested apply has exact native read-back and live verification (or is reported blocked).
 
 ## Output Contract
 

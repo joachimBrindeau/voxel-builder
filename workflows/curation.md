@@ -3,12 +3,18 @@
 Curate Voxel data (records, taxonomies, profiles, linked WordPress users, organizations,
 locations, relationships) **without corrupting relations, authors, user links, or generated
 display fields**. This is a Sequential-Pipeline: Discover → Plan → Execute → Verify, with a
-mandatory **safety gate** before any merge or delete.
+mandatory **safety gate** before any merge or delete. Use this route for an entity
+operation or an already-approved value delta. For new copy, use the editorial owner
+in the [index](README.md); that caller may reuse the edit gates below without creating
+another authoring pass. Changes to definitions belong to [CPT repair](cpt-repair.md) or
+[field metadata](field-metadata.md), not this record workflow. Linked curation
+checklists supply field, relation and editorial requirements; their shell
+examples do not replace command-surface routing or the write-path gate below.
 
 ## Entry criteria
 
 1. User request names the entity type, record(s), and intended curation action.
-2. `wpdev voxel:data` / `wpdev voxel:fields` can inspect the target CPT or taxonomy.
+2. The [command surface](../references/core/command-surface.md#wpdev-mcp-vs-cli) resolves the exact site and authoritative reads for the target.
 3. Merge/delete work has an evidence plan before mutation.
 4. Profile/user operations include the profile↔user invariant check.
 
@@ -17,12 +23,13 @@ mandatory **safety gate** before any merge or delete.
 1. Discover evidence, planned mutation, executed command(s), and verification result are recorded.
 2. Relationship targets, authors, generated display fields, and profile↔user links remain valid.
 3. Merge/delete operations pass safety gate and preserve inbound references or document intentional removal.
-4. `wpdev voxel:data` re-read confirms final state.
+4. Owner readback confirms final state for each affected ID; incomplete or unsupported steps are reported, not counted as applied.
 
 ## Essential principles
 
-- **Entity-data writes use sanctioned `wpdev` paths only.** Use `wpdev voxel:apply-content` for validated multi-record content manifests; it preflights expected SHA values, writes a rollback bundle, read-backs/reindexes every record, and restores on failure. It also supports registered post meta: JSON `null` means delete the row, while `""` remains a stored empty value. Use `wpdev voxel:set-field` for a single-field path (Voxel fields, registered post-meta keys with the same `null` deletion contract, plus `title` → `post_title` and `description` → `post_content`). `wpdev wp <site> post update` remains fallback or explicit-core-key path. Raw `wp eval` / ad-hoc `update_post_meta` / SQL entity-data writes are FORBIDDEN (core rule 9); `wp eval` is read-only inspection and non-entity maintenance only. No "small enough to eval" exception.
-- Preserve data evidence: capture before/after with `voxel:data` for every mutation; it exposes core values under `core`.
+- Use [Content writes](../references/core/command-surface.md#content-writes) for
+  record snapshots, native writers and guarded batch recovery. Match the owner to
+  each field, core column, registered overlay, or relation.
 - Keep patches narrow: set only changed fields, never re-write sampled whole-record blobs.
 - Treat profile/user links as one invariant: profile `post_author` and user meta
   `voxel:profile_id` must agree.
@@ -34,18 +41,14 @@ mandatory **safety gate** before any merge or delete.
 
 **Actions:**
 1. Read [`../references/curation/cli-map.md`](../references/curation/cli-map.md).
-2. Run narrow discovery:
-   ```bash
-   wpdev voxel:status <site>
-   wpdev voxel:fields <site> <post_type>
-   wpdev voxel:data   <site> --id=<id>
-   wpdev voxel:sample <site> <post_type> --limit=3
-   ```
+2. Discover the available reads. Use `voxel_fields` and `voxel_post_data` for live
+   definitions and shaped record values where exposed. Expand to the relevant
+   corpus for inbound references; sampled records cannot prove zero references.
 3. Collect: post-type/taxonomy slug, field keys, expected shapes, author/user/profile links,
    relation targets, duplicates, and index/cache state.
 4. Before web research or `needs-source` for cross-record business/location/person/service claims,
-   resolve all relevant published CPTs, not samples: live `voxel:fields`, corpus reads, and
-   `./wpdev voxel:data <site> --id=<id>` confirmation for selected records. Search title/core
+   resolve all relevant published CPTs, not samples: live field catalogs, complete scoped
+   corpus reads, and native record readback for selected hits. Search title/core
    content/excerpt, prose/repeater fields, aliases; traverse discovered and named relations inbound/
    outbound ≤2 hops cycle-safe. Record snapshot/retrieved_at, CPT/record/field counts, aliases,
    filters, pagination/truncation, hits, and zero-result proof. Ledger `D##` as
@@ -78,8 +81,8 @@ mandatory **safety gate** before any merge or delete.
    user/profile changes, delete/archive candidates, and the verification commands to run
    in Phase 4.
 
-**Exit:** the mutation plan contains exact commands or safe manual steps; the destructive
-safety gate (Phase 3, merge/delete) is understood.
+**Exit:** the plan identifies exact owner calls, before-state and recovery evidence,
+and any unsupported steps. An unsupported prerequisite blocks dependent writes.
 
 ## Phase 3 — Execute route
 
@@ -94,52 +97,64 @@ before analysis is complete.
 
 ### Destructive Gate 2 - Confirm Exact Commands
 
-After Gate 1 selection, show the exact rewire, trash/delete, reindex, rollback, and
-verification commands in execution order. Require a second explicit confirmation. Silence,
+After Gate 1 selection, show the exact rewire, trash/delete, reindex, recovery, and
+verification operations in execution order. Require a second explicit confirmation. Silence,
 vague approval, or changed evidence blocks execution.
 
 ### Create
 
-```bash
-id=$(wpdev wp <site> post create --post_type=<post_type> --post_status=publish --post_title="..." --porcelain)
-wpdev voxel:set-field <site> --id="$id" --set='<json>'
-```
-
-For **profiles**, create/repair the WP-user link in the same unit of work: set profile
-`post_author`, set user meta `voxel:profile_id` with
-`wpdev wp <site> user meta update <wp_user_id> voxel:profile_id <profile_id>`, then re-apply
-the derived name fields.
+Use the discovered native create/form owner for the exact CPT and permitted status;
+verify its required fields, hooks and recovery before creating the record. Hold
+publication until the required data reads back. Profile creation or repair must
+preserve the profile’s `post_author`, the user’s `voxel:profile_id`, and derived
+name fields as one invariant. A generic post create followed by user-meta edits is
+not equivalent. If no owner path preserves both directions with guarded recovery,
+report the missing capability and leave both records unchanged.
 
 ### Edit
 
-**`description`-type and `title`-type fields are core columns, not meta — `voxel:set-field` routes them there itself.** Voxel maps the `description` field to `post_content` and the `title` field to `post_title`; `voxel:set-field --set '{"description":"...","title":"..."}'` detects the alias and writes `post_content`/`post_title` via `wp_update_post`, not meta — no separate call needed. You can also pass the explicit core key directly (`--set '{"post_content":"...","post_title":"..."}'`). `wpdev wp <site> post update <id> --post_content="..." --post_title="..."` remains a valid fallback/explicit path, not mandatory for the aliases. The `post_excerpt` (SEO excerpt, surfaced by `@post(excerpt)` in templates/cards) is a core column too — pass it as `post_excerpt` to either `voxel:set-field --set` or `wp post update <id> --post_excerpt="..."`; posts created via `wp post create` start with an empty excerpt, so a freshly-scaffolded CPT record renders an empty hero subtitle/card blurb until you set it. After a create-then-populate pass, always re-read `post_content`/`post_excerpt` (via `voxel:data`'s `core` block) length, not just the Voxel meta fields.
+Resolve actual field types: native `title` and `description` map to core columns;
+a same-key custom field may not. `post_excerpt` is core. Keep unrelated values
+unchanged and verify the owner’s accepted value shape, including explicit absence
+for a removed registered overlay; blank text is not absence. See the [field
+rules](../references/curation/cli-map.md#field-rules).
 
-**Respect live definition constraints before writing repeater values.** Short-text subfields need semantic labels within their live `maxlength`; texteditor siblings carry prose. Never rely on silent truncation. If content exceeds a bound, shorten it safely or hand the constraint change to [`field-metadata.md`](field-metadata.md); curation does not mutate definitions mid-route. Field-definition semantics: [`field-metadata-spec.md`](../references/voxel/field-metadata-spec.md).
+Respect live repeater constraints: short labels fit `maxlength`, while texteditor
+siblings carry prose. Shorten safely or route definition changes to
+[field metadata](field-metadata.md); curation does not change bounds mid-edit.
 
-```bash
-wpdev voxel:data <site> --id=<id> > /tmp/before.json
-wpdev voxel:set-field <site> --id=<id> --set='{"field":"value"}' --yes
-wpdev voxel:data <site> --id=<id> > /tmp/after.json
-```
+#### Write-path gate
 
-Verify the changed fields moved and the unrelated fields did not.
+1. Freeze the approved delta and baseline for every ID. Use the [Content writes
+   contract](../references/core/command-surface.md#content-writes) for guarded apply
+   and recovery. A local manifest’s rollback is conditional, not atomic; remote
+   recovery is manual. A required guard without an owner implementation blocks the
+   edit, including a one-record edit. Reconcile failed or ambiguous IDs before retry.
+   For large rich-text manifests, preflight the full release and bound the payload
+   by bytes as well as record count. If release gates allow splitting, use disjoint
+   batches with the reviewed before-hashes and separate recovery bundles; splitting
+   is not equivalent to a single guarded release when all-or-nothing is required.
+2. Compare each owner readback against its preimage: the target changed as planned,
+   unrelated fields stayed intact, and required indexing/cache effects completed.
+   Verify every row, not a spot check.
+3. Check editorial intent, not just presence. Author from source evidence using the
+   owning spec; a truncated sibling field is not an excerpt or teaser. For glossary
+   claims preserve source title, original URL, attributable author/publisher and
+   dates where known, access date, language, supported claims and optional archive.
+   Identify translations and preserve credible conflicts. Keep provenance out of
+   schema unless the vocabulary has an equivalent property.
 
-For a registered per-post overlay that must be absent, pass JSON `null` and verify with
-`metadata_exists`/`wp post meta get`; never substitute `""` or `0` when the acceptance
-criterion is deletion. Prefer one guarded `voxel:apply-content` manifest for a multi-record
-release so the exact presence/value state participates in the expected hash and rollback bundle.
+#### Date and status corrections
 
-For non-interactive or agent-run shells, `--yes` is required on the authoritative
-`voxel:set-field` write. A rendered confirmation prompt is not evidence of mutation:
-require the command's `Updated #<id>` result and the after snapshot before proceeding.
-
-**Write-path gate (enforced — a violation is a rejected result, not a warning).** Before any field/meta mutation, and for EVERY record in a batch:
-1. **Path:** the write is `wpdev voxel:apply-content` (manifest batch), `wpdev voxel:set-field` (fields/meta, incl. `title`/`description` aliases), or `wpdev wp <site> post update` (fallback/explicit core key: `post_title`/`post_content`/`post_excerpt`). If you are typing `update_post_meta`, `$wpdb`, or SQL to change entity data, STOP — you are off the sanctioned path.
-   For field-definition migrations, distinguish PATCH from replacement: `VoxelConfigStore::upsertField()` intentionally merges attributes and therefore cannot remove obsolete keys. When converging a field to an exact blueprint shape, replace that field in the fetched full CPT config and persist once through `upsertPostType()`, with whole-CPT rollback/read-back evidence.
-2. **Per-record before/after:** capture `voxel:data --id=<id>` (or the core-column value) before and after; prove the targeted key changed and every unrelated key is byte-identical. A batch is verified only when every record passes; writing first and spot-checking a sample afterward is rejected.
-3. **Content, not just fill:** the value is authored to the owning editorial/SEO spec from source evidence — never a mechanical transform of a sibling field (`wp_strip_all_tags(definition)`→`hook`, `substr(post_content)`→`post_excerpt`). A deterministically-derived value is a filled column, not correct content, and fails this gate. For definitional/glossary content, the authoring spec is the SEO skill's glossary criteria (answer-block length, term-as-subject, dictionary-neutral prose); route the authoring through the matching subagent brief, one record's meaning at a time.
-   Glossary source rows are durable claim provenance, not a URL bibliography: require source title and URL, author/publisher and publication/update date when available, access date, language, explicit supported claims, and an optional archive URL. Preserve the original URL beside archives; never infer missing dates; identify translations; retain credible conflicting evidence and state uncertainty; and limit commercial/primary sources to claims they can establish. Keep access/claim/archive maintenance metadata out of schema unless the schema vocabulary has a valid property with the same meaning.
-4. **Reindex after:** reindex mutated records so search/loops/TermIndex reflect the new values.
+Read the approved schedule/end-date policy, including its time zone and boundary
+rules, and locate the canonical stored status field consumed by templates and schema.
+Derive the status for each affected record from its verified schedule (use the
+approved new dates if dates also change). Missing or ambiguous inputs or policy
+block that record; an editorial status does not imply a WordPress publication
+transition. Apply only the approved source fields through the write-path gate.
+Read back dates and canonical status for every affected ID, then verify affected
+rendered labels, filters and JSON-LD against the same policy, including boundary
+cases where applicable. A display-only computed field is not a stored correction.
 
 #### Bulk rich-text reformat (many records)
 
@@ -148,15 +163,14 @@ Reformatting a bulky single-`<p>` `texteditor` field into rich text (intro `<p>`
 **pre-write QA gate**. Follow [`../references/curation/bulk-rich-text.md`](../references/curation/bulk-rich-text.md):
 learn the format from a sibling field, extract per-key+base64 (TSV silently drops rows),
 batch-reformat with a strict no-invention prompt, run the machine QA gate (format + fidelity +
-links + no-drop + grammar) **before** writing, write through the terminal (not the code
-sandbox — `bun` PATH) with payloads from files (HTML quoting), then re-scan the DB to catch
-silently-skipped records. **Do not listify prose** (testimonials, short definitions, bios).
+links + no-drop + grammar) **before** writing, then apply and reconcile the frozen
+IDs through the write-path gate to catch skipped records. **Do not listify prose** (testimonials, short definitions, bios).
 
 ### Merge
 
 **Do not delete the duplicate until inbound-relation proof exists.** Gate steps:
 
-1. Freeze all inputs with `voxel:data`.
+1. Freeze all inputs in owner readbacks.
 2. Choose the canonical record by URL, user/profile link, inbound relations, and verified content.
 3. Copy missing good fields into the canonical record.
 4. Rewire inbound relations from the duplicate to the canonical record.
@@ -166,27 +180,24 @@ silently-skipped records. **Do not listify prose** (testimonials, short definiti
 
 ### Delete
 
-1. Confirm identity from `voxel:data`.
+1. Confirm identity from owner readback.
 2. **Gate:** confirm no inbound refs, no profile/user dependency, and no unique media/data dependency.
-3. Prefer trash/archive when any uncertainty remains.
-4. Delete only after the gate passes with proof.
+3. If any dependency remains uncertain, leave the record unchanged and report the missing proof.
+4. Prefer an approved reversible trash/archive operation once the gate passes; permanent deletion requires explicit scope.
 
-**Exit:** the intended mutation is done and before/after evidence is captured.
+**Exit:** the intended mutation is done and before/after evidence is captured, or the unresolved owner/gate is recorded as blocked.
 
 ## Phase 4 — Verify
 
 **Entry:** a route executed, or an audit-only route needs a report.
 
 **Actions:**
-1. Run:
-   ```bash
-   wpdev voxel:data   <site> --id=<id>
-   wpdev voxel:status <site>
-   ```
+1. Read every affected record through its owner. Verify index health separately
+   from CPT inventory when indexing matters; absence of index evidence is not OK.
 2. For profile/user work, verify: profile `post_author`, WP user identity, user meta
    `voxel:profile_id`, and the Voxel name/title/org/location fields.
 3. For merge/delete, verify the duplicate no longer has inbound references.
-4. Report the exact commands and their results.
+4. Report exact owner operations, results, and any unverified or blocked IDs.
 
 **Exit:** status healthy, or remaining warnings classified as pre-existing/unrelated.
 
@@ -198,11 +209,11 @@ silently-skipped records. **Do not listify prose** (testimonials, short definiti
 
 ## Success criteria
 
-- [ ] Target records identified from real `wpdev` output (not assumed).
+- [ ] Target records identified from owner evidence (not assumed).
 - [ ] Field mutations are narrow and evidence-backed.
 - [ ] Profile/user invariant verified when relevant.
 - [ ] Merge/delete passed the safety gate with inbound-relation proof.
-- [ ] `voxel:data` and `voxel:status` evidence included in the report.
+- [ ] Record and applicable index-health evidence included in the report.
 
 ## Reference index
 

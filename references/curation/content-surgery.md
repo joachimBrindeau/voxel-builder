@@ -38,8 +38,8 @@ Pitfalls.
 
 4. **Patch only exact bad fields/posts**
    - First determine whether rendered text is static template copy or **dynamic entity data**.
-   - For Elementor JSON / static template text, load JSON, replace exact strings or narrow
-     substrings, then re-import (`wpdev elementor:import … --save`).
+   - For static Elementor copy, hand the exact strings and target paths to the
+     [guarded document owner](../core/command-surface.md#write--verify).
    - For Voxel CPTs, do **not** stop at the rendered page or Elementor loop template. Inspect
      the CPT's field definitions (`wpdev voxel:fields <site> <post-type>`, or `wpdev voxel:settings`
      to read the `voxel:post_types` option itself) and update the **source post meta** field (`h1`, `description`,
@@ -60,6 +60,14 @@ Pitfalls.
    - Flush cache after mutations (`wpdev wp <site> cache flush` + `litespeed-purge all`).
    - Reopen affected URLs with a cache-busting query string; browser-check bad phrases are gone.
    - Re-run the pattern scan; final bad count should be zero or only acceptable false positives.
+
+## Outbound-domain link withdrawal
+
+1. Define the destination scope using parsed hostnames: match the requested domain and its subdomains on a hostname boundary, not a substring that also matches unrelated hosts. Classify HTTP(S)/protocol-relative links, email addresses, plain mentions and media source URLs separately; removing website links does not authorize deleting contact addresses or breaking images.
+2. Inventory public source owners: core bodies, Voxel fields, nested Elementor rows and action envelopes, included templates, menus, public options and SEO/schema fields. Resolve projected legal or SEO output to its owner. Keep historical revisions/backups outside the public-change set and report them separately when relevant; avoid scanning unrelated sensitive options.
+3. Prepare bounded changes that retain anchor text, surrounding markup, biographies and factual claims. For native action rows, remove or disable the owning link behavior using the current schema rather than inserting an empty or malformed destination. Preserve media sources unless their removal is separately requested. If delegated in parallel with a page build, assign disjoint document ownership and merge overlapping deltas centrally against fresh preimages.
+4. Use the source owner's sanctioned writer, exact readback and refresh path. For managed legal text, change the supported questionnaire/projector input rather than patching only its generated page. Apply the existing guarded Elementor procedure to builder data; a global database search-replace does not preserve these distinct contracts.
+5. Reconcile the complete changed-owner inventory, then crawl anonymous public pages and shared navigation. Collect actual link destinations and inspect generated metadata/schema separately; require zero in-scope outbound website links while retaining the expected brand text, profile URLs, contact addresses and working media. Distinguish remaining non-clickable mentions or research-source records from surviving public links, and scope the completion claim to the inventoried surfaces.
 
 ## French SEO copy rules
 

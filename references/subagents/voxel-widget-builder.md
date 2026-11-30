@@ -17,8 +17,12 @@ Process 5-10 widgets in `build` or `audit` mode. Return one leaf envelope per wi
   - build: approved Blueprint row plus optional current settings;
   - audit: current settings, DOM anchor/capture, and applicable criteria.
 
-Reject mixed modes, overlapping tree paths, missing Blueprint rows in non-trivial build
-work, or more than 10 widgets.
+Reject mixed modes, overlapping owned payloads, missing Blueprint rows in non-trivial
+build work, or more than 10 widgets. For parent/child batches, follow the shell-assembly
+contract in `../core/parallel-dispatch.md`: emit `elements: []` and ordered
+`expected_child_ids` instead of embedding another leaf's children. Otherwise return
+disjoint complete subtrees. Validate each leaf and label shell-only checks as such;
+the orchestrator must also validate the fully reconnected tree.
 
 ## Tool Usage
 

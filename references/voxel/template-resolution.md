@@ -29,16 +29,24 @@ For per-post Elementor data, see "Where Elementor data lives" below.
 
 ## Template resolution — single posts
 
-When a single post of CPT `<key>` is rendered, Voxel resolves the `single` template in this order:
+Start with `wpdev voxel:templates <site>`, then trace the installed theme's selection code before asserting precedence. Keep these native configuration roles distinct:
 
-1. **Custom templates** (visibility-rule scoped):
-   `voxel:post_types[<key>].custom_templates.single[]` — array of `{id, label, visibility_rules}`. Each entry's rules are evaluated against the current post; the **first matching entry wins**.
-2. **Per-CPT default**:
-   `voxel:post_types[<key>].templates.single` (single template post ID).
-3. **Elementor Pro theme builder** (separate system):
-   `_elementor_conditions` postmeta on `elementor_library` posts. Conditions like `singular/<post_type>/<id>` can override or supplement Voxel's pick. Inspect with `wpdev voxel:templates <site>`.
+- `templates.single`: the base single-post assignment.
+- `custom_templates.single_post[]`: conditional single-post overrides; entries include `id`, `label`, `unique_key`, and `visibility_rules`.
+- `custom_templates.single[]`: the editor's **Other** collection, not the conditional override collection.
+- `_elementor_conditions`: Elementor Pro's separate theme-builder conditions. Inspect the installed integration before claiming it overrides a Voxel assignment.
 
-The `archive` and `form` roles follow the same custom_templates → templates fallback. `form` rarely uses custom_templates.
+Inspect archive and form selection independently; their base assignments do not establish a generic conditional-custom-template fallback.
+
+### Editor discoverability versus registration
+
+For requests to show main templates alongside additional templates:
+
+1. Inspect the native CPT editor template component and custom-template controller. Map visible tabs to configuration owners: Preview cards → `custom_templates.card`, Single post → `custom_templates.single_post`, Other → `custom_templates.single`.
+2. Separate display from registration. Prefer a derived editor view of existing `templates.*` assignments when only discoverability is requested; keep derived entries outside draggable/save models. Registering an ID as an additional template can trigger document-type/title synchronization, and conditional overrides participate in public template selection.
+3. Preserve document roles when proposing cross-tab views: archive stays archive and the optional Create Post form stays a page. Additional `card` entries normalize to `card`; both additional `single` and `single_post` entries normalize to `single-post`. Adding an archive to Other is therefore not a harmless list operation.
+4. Define duplicate-ID behavior before implementation: deduplicate presentation within the destination while preserving saved registrations, rules, order, and access to native management actions. Reuse native base-assignment controls rather than creating a second persistence path.
+5. Test through the real CPT editor: tab visibility, native preview/edit/switch, immediate assignment updates, optional-form absence, and save/reload. Check stored configuration and representative frontend selection separately. Treat an editor adapter proposal as unimplemented until exercised.
 
 ### An assigned archive template can still be INERT
 
@@ -60,8 +68,8 @@ layout but no configured loop renders an empty shell rather than a default post 
 When a post is rendered as a card inside `ts-post-feed` / `ts-term-feed`:
 
 1. **Feed-level override**: the feed widget's `ts_card_template__<post_type>` (or `ts_manual_card_template__<post_type>` for manual mode) — if set, this card template wins for items of that post type in this feed.
-2. **CPT custom card** (visibility-rule scoped):
-   `voxel:post_types[<key>].custom_templates.card[]` — first matching entry wins. Used for preview-card sizes (small/large/avatar/…).
+2. **Explicit additional-card selection**:
+   `voxel:post_types[<key>].custom_templates.card[]` supplies registered alternatives such as small/large/avatar cards. Trace the consuming widget's selection; registration alone does not establish visibility-rule selection or first-match precedence.
 3. **CPT default card**:
    `voxel:post_types[<key>].templates.card`.
 
@@ -70,6 +78,8 @@ When a post is rendered as a card inside `ts-post-feed` / `ts-term-feed`:
 ## Template resolution — global parts
 
 For header / footer / 404 / auth / orders / checkout / etc., Voxel reads from `voxel:templates` (the global option, not the per-CPT one). Elementor Pro theme builder (via `_elementor_conditions`) can also place a header/footer at the document level — when both are configured, Elementor's location-based system typically wins for the matched URL. Use `wpdev voxel:templates <site>` to see both sources side-by-side.
+
+If hosted `voxel_templates` fails before listing global roles, retry the same typed reader through the documented session-local workspace MCP. Cross-check an apparently unassigned 404 in Voxel **Design → General** (`/wp-admin/admin.php?page=voxel-templates&tab=general`): the **404 Not Found** row shows **Create**, rather than **Edit template**, when `template.id` is falsy. Observe without clicking: Create changes state. Verify the deliberate missing URL separately; an unrelated dialog can still supply a hidden `#main`, which does not mean a 404 template is assigned.
 
 ## Where Elementor data lives
 
@@ -123,16 +133,17 @@ This is the canonical reference cited by [`rules.md`](../core/rules.md) Rule 6 a
 | Post type / storage | `wp_posts` rows with `post_type='revision'`, `post_parent=<original_id>`; each clones `_elementor_data` postmeta | JSON array inside one `wp_options` row per CPT, key `voxel:post-type-<key>:revisions` |
 | Created by | Every Elementor editor save (often multiple per session) | Voxel admin saves on the CPT config screen (fields / filters / search / templates) |
 | Bloat profile | Fast — `_elementor_data` × revision count × 2 (revisions + autosaves) on heavily-edited templates | Slow but unbounded — Voxel ships no auto-prune |
-| Pruned by | `wpdev elementor:revisions:prune <site> --post <id>` (snapshots before delete; omit `--post` for site-wide); `--dry` to preview | NOT touched by `elementor:revisions:prune`. Hand-edit (`wpdev wp <site> option update 'voxel:post-type-<key>:revisions' ...`) or delete (`wpdev wp <site> option delete 'voxel:post-type-<key>:revisions'`). Voxel admin exposes no UI. |
-| Inspect | `wpdev wp <site> post list --post_type=revision --post_parent=<id> --format=count` | `wpdev wp <site> option get 'voxel:post-type-<key>:revisions' --format=json --skip-plugins \| jq 'length'` |
+| Retention | Separate [database cleanup](../../workflows/database-cleanup.md) task; preserve required revisions and autosaves | Not touched by WordPress revision tools. If no discovered native retention owner exists, leave the Voxel option unchanged. |
+| Inspect | Read-only revision inventory scoped to original document ID | Read-only config revision inventory scoped to CPT key |
 
-**Rule 6 / Phase 0 obligation.** Before any non-trivial template modification, offer to prune **WP post revisions** (not Voxel admin-config revisions). The snapshot-then-delete behaviour of `wpdev elementor:revisions:prune` makes the operation reversible via `wpdev elementor:revisions:restore`.
+For edits, use the [current-document snapshot rule](../core/rules.md); the two
+revision stores are not substitutes for a writer preimage or restore evidence.
 
 ## Quick lookups
 
 ```bash
 # Which template renders for a single post of CPT <key>?
-wpdev wp <site> option get voxel:post_types --format=json --skip-plugins | jq '.<key>.templates.single, .<key>.custom_templates.single'
+wpdev wp <site> option get voxel:post_types --format=json --skip-plugins | jq '.<key>.templates.single, .<key>.custom_templates.single_post'
 
 # Which global header template is active?
 wpdev wp <site> option get voxel:templates --format=json --skip-plugins | jq '.header'

@@ -46,8 +46,7 @@ gap list exists (`claude-seo-baseline` criterion).
 
 ### 2. METHODOLOGY while you write (authoring)
 Author every uniqueness / body / meta field against the claude-seo content rules — concretely:
-- **Keyword placement** (`seo-content-brief` §Keyword Density and Placement): primary keyword
-  near the front of H1 + title, in the first 100 words, density 0.5–2 % (never stuffed).
+- **Keyword placement:** place the primary topic naturally in the title, H1 and opening explanation; follow the current upstream methodology without imposing a keyword-density percentage. Preserve useful entities and terminology while avoiding unnatural repetition.
 - **Meta length** (`seo-content-brief` §Meta Tag Rules): the field that feeds
   `<meta name="description">` (per site, often the Voxel `hook`/`excerpt`) authored to the
   claude-seo range, **bounded by lean-seo's `LEAN_SEO_DESC_LIMIT = 155`** (target 120–152).
@@ -61,6 +60,32 @@ Author every uniqueness / body / meta field against the claude-seo content rules
 
 **Gate:** every authored field passes the above (`content-methodology` criterion). Factual
 accuracy is absolute — **MUST NOT invent programmes or statistics** to manufacture local uniqueness.
+
+## Editorial trust pages
+
+Use this sequence for an About page, publisher presentation or enriched author directory; completeness means answering trust questions, not meeting a generic article word count.
+
+1. Export the requested page, its native profile collection and included preview template. Capture URL, parent, status, loop source/filter, template ID and ordered eligible profile IDs. Retain the existing directory as the identity owner instead of creating a competing About page or hard-coded author cards.
+2. Build a claim/source ledger before drafting. Separate legal entity identity, publication responsibility, professional registration and individual article authorship. Prefer company registers and professional directories for credentials; label employer-only biography facts accordingly. Keep company addresses and identifiers attached to the company, and preserve existing article attribution rather than assigning content to a newly added professional profile.
+3. Draft around reader questions: what the site explains, who publishes it, who directs publication, who contributes, which primary sources readers can consult, the limits of general information, and how to contact the site or request a correction. State an editorial review/correction process only when confirmed; a professional director alone does not prove personal review of every article. Link the existing profiles and managed legal pages instead of duplicating their entire contents.
+4. Plan heading hierarchy across page and template consumers together. If author cards move under a new H2, enumerate all consumers before changing their shared heading level. Preserve native loop context, eligibility and profile destinations; inspect repeated cards for fixed DOM IDs as well as headings. A valid page tree cannot establish shared-template compatibility.
+5. Resolve the installed SEO title/description owner from its definitions and usages before choosing override keys; a guessed option accessor returning null is not evidence of missing configuration. Keep navigation labels separate from the visible H1 and SERP title, allowing richer copy without changing the established route.
+6. Apply only after the owning build/content gates pass. Read back page and shared-template data, compare the profile ID/URL set and untouched attributions, then verify desktop/mobile headings, real profile/contact/legal navigation, metadata and rendered copy. Report a prepared candidate separately from an applied and browser-accepted page.
+
+## Human prose gate — authoring and review
+
+The standing prose rules live in [SKILL.md §Natural editorial writing](../../SKILL.md#natural-editorial-writing). For a corpus cleanup or a reported surviving passage:
+
+1. Capture the exact public URL and rendered paragraph, then resolve its native record/field or builder owner. Save complete native preimages and the canonical ID → URL set before drafting.
+2. Use public Markdown partitions such as `llms-full-post.txt` for discovery only. Parse complete entries, deduplicate canonical URLs, and reconcile their set with the native inventory; an article partition excludes shared builder and legal surfaces. Label counts by source layer and snapshot, because a stored aggregate may lag current native content.
+3. Have each reviewer return per-record exact old/new fragments, reasons and retained exceptions. Check unique matches and overlapping edits in code. Markdown fragments are review material, not native write preimages: re-author against the fresh native field when serialization, markup or content differs.
+4. Compare both propositions of each contrast. For a historical report versus current eligibility, identify what the report explains and which supported authority governs eligibility; state those facts directly. Check that the rewrite preserves the original limitation without inventing a broader legal rule.
+5. Assemble the complete expected-after record before independent review. Synchronize verified aliases in the review artifact, such as Voxel `description` and `core.post_content`, while emitting only the single native owner in the write manifest; leaving an alias at its before-value creates a contradictory candidate and invalidates its hash-bound verdict. Apply reviewer corrections centrally, recompute hashes, and obtain verdicts for the corrected bytes.
+6. Apply through the owning guarded workflow, then compare complete native readback against the reviewed expected-after records. Preserve raw differences and permit only demonstrated field-specific sanitization, such as `R&D` becoming `R&amp;D`; keep wording, HTML structure, URL inventories and repeater order strict rather than broadly normalizing away drift.
+7. Refresh derived content through its owners: purge the site, run `./wpdev wp <site> lean-seo regenerate-md --all`, then `./wpdev wp <site> lean-seo llms-full rebuild`. Regeneration alone does not republish the durable aggregate. Reconcile the aggregate’s canonical entry set and native body paragraphs, comparing entry bodies separately from individual Markdown endpoint envelopes.
+8. Verify each changed field on its real consumer: article body/H1, opened FAQ or transcript, navigation hook, or meta description. A hook absent from the article can belong to the mega-menu; resolve its binding before treating it as missing or changing templates. Compare meta descriptions through their DOM attributes, not visible article text.
+9. Capture exclusive disclosures one at a time: scroll each summary into view with instant scrolling, activate the real browser control, wait for that specific `details.open`, and save its visible answer immediately. Aggregate per-item observations; opening the next member of a shared `details[name]` group closes the previous one, so a final page-wide text snapshot misses earlier answers. For mega-menu category tabs, distinguish hover selection from click navigation; use the observed selection interaction and wait for the target panel before checking hooks.
+10. Report surviving hits and projection mismatches explicitly, scoped to the verified article/native-field inventory. Keep shared builder copy, legal pages, attachment metadata and image pixels as separate coverage gates; article acceptance does not certify them. Zero lexical hits alone never passes contextual review.
 
 ## The post-build re-audit is DEFERRED, not skipped
 The claude-seo **re-audit as acceptance gate** (re-run `seo-local`/`seo-schema` on the NEW live

@@ -109,11 +109,11 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 
 <!-- AUTO-GENERATED:ef-parts-index START — edit schemas, run `wpdev elementor:docs:gen`, do not hand-edit -->
 
-32 Part schemas under `schemas/parts/` (sourced from `plugins/custom/elementor-framework/schemas/parts/*.schema.json`). The hand-written prose above is the source-of-truth for class hierarchy, contracts, and gotchas; this table enumerates the structural facts the JSON SSOT recovers (owned props, options, sub-parts, widget composers).
+33 Part schemas under `schemas/parts/` (sourced from `plugins/custom/elementor-framework/schemas/parts/*.schema.json`). See [EF schema ownership](ef-authoring-ssot.md#schema-ownership) for ownership. This table enumerates the JSON SSOT's owned props, options, sub-parts and widget composers.
 
 | Part | Title | Prefix | Owned props | Options | Sub-parts | Composed by |
 |---|---|---|---|---|---|---|
-| `action-slot` | Action slot | yes | 1 (`action_type`) | — | — | `ef-navbar` (via sub-part) |
+| `action-slot` | Action slot | yes | 1 (`action_type`) | — | — | `ef-navbar` (via sub-part); `ef-wrapper` (prefix=`floating`) |
 | `banner` | Banner | yes | 5 (`background`, `compact_mobile`, `dismiss_label`, `dismissible`, `message`) | — | `action-slot`, `button-presentation` | `ef-navbar` (prefix=`banner`) |
 | `button-presentation` | Button presentation | yes | 4 (`icon`, `label`, `tooltip`, `variant`) | `capabilities`, `label_default`, `label_dynamic`, `variant_default` | — | `ef-form`; `ef-navbar` (via sub-part) |
 | `card-settings` | Card settings | no | 1 (`own_height`) | — | — | `ef-card` |
@@ -125,6 +125,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 | `content-block-overflow` | Content row overflow | no | 3 (`limit`, `redirect`, `redirect_url`) | — | — | — |
 | `content-block-reviews` | Content block reviews payload | no | 4 (`reviews_category`, `reviews_icon`, `reviews_presentation`, `reviews_star_color`) | — | — | — |
 | `content-block-search` | Content block search payload | no | 3 (`search_archive`, `search_placeholder`, `search_sources`) | — | — | — |
+| `content-block-table` | Content block table payload | no | 7 (`table_caption`, `table_columns`, `table_description`, `table_empty_value`, `table_no_results`, `table_row_heading`, `table_rows`) | — | — | — |
 | `content-block-text` | Content block text payload | no | 2 (`description`, `expand`) | — | — | — |
 | `content-block-toc` | Content block toc payload | no | 2 (`max_heading`, `scope`) | — | — | — |
 | `content-row-field` | Content row field label | no | 3 (`field_enabled`, `label_media_caption`, `label_text`) | — | — | — |
@@ -144,7 +145,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 | `sticky` | Sticky | no | 1 (`sticky`) | — | — | `ef-card`; `ef-form`; `ef-navbar`; `ef-wrapper` |
 | `tag` | HTML tag | no | 1 (`tag`) | `allowed_tags`, `default_tag` | — | `ef-card`; `ef-wrapper` |
 | `variant` | Variant | no | 1 (`variant`) | `default_variant`, `variants` | — | `ef-card`; `ef-navbar` |
-| `wrapper-settings` | Wrapper settings | no | 8 (`cols`, `constrain_row_height`, `mode`, `padding`, `page_size`, `reversed`, `tabs_color`, `template_id`) | — | — | `ef-wrapper` |
+| `wrapper-settings` | Wrapper settings | no | 11 (`auto_cols`, `cols`, `floating_kind`, `floating_position`, `mode`, `padding`, `page_size`, `reversed`, `tabs_appearance`, `tabs_color`, `template_id`) | — | — | `ef-wrapper` |
 
 <!-- AUTO-GENERATED:ef-parts-index END -->
 

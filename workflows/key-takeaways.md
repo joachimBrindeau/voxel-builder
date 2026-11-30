@@ -116,14 +116,10 @@ a rejection log.
 
 **Actions:**
 
-1. Validate every row against the QA gate in `key-takeaways-authoring.md`.
-2. Enforce counts and bands: 3-5 bullets, 12-30 words each with 35 as the hard
-   maximum, and a TL;DR of 2-4 sentences within 40-100 words.
-3. Run the isolation test on each bullet: read it with no surrounding text and
-   confirm it delivers a specific conclusion rather than a teaser.
-4. Run the duplication test: no bullet may share wording with the TL;DR, the
-   lead, an FAQ answer, or the closing section.
-5. Revise or reject any `needs-source` or `reject` row. Never invent a figure,
+1. Apply the standard's [Thresholds](../references/voxel/key-takeaways-authoring.md#thresholds)
+   and [QA Gate](../references/voxel/key-takeaways-authoring.md#qa-gate) to the element
+   selected in Phase 2: counts/bands, isolation, duplication, qualifiers and evidence.
+2. Revise or reject any `needs-source` or `reject` row. Never invent a figure,
    date, comparison, or outcome to rescue a weak bullet.
 
 **Exit:** every remaining row is `supported`, standalone, non-duplicative, and
@@ -138,15 +134,14 @@ inside its word band.
 1. Default output: the takeaways table plus, when useful, a Voxel
    repeater-ready JSON array shaped to the field's real subfield key, one row
    per bullet.
-2. If the user asked to write to the site, enter [`curation.md`](curation.md)
-   for the mutation. The orchestrator writes once after backup and read-back
-   gates; the `voxel-takeaways-author` subagent never writes.
-3. If the block needs a rendering surface in an Elementor template, enter
-   [`build.md`](build.md) after the content is approved, and bind the block
-   above the body so it falls inside the first 150 words as rendered.
+2. For an authorized record apply, use [curation's edit gates](curation.md#edit)
+   with the approved rows and fingerprint; the orchestrator writes once.
+3. For a separately authorized missing/wrong binding, hand off to the
+   [template owner](README.md); bind above the body. An existing correct binding
+   needs only rendered placement proof, not a tree write.
 
-**Exit:** content is delivered, or a separate write workflow is routed with the
-source owner and rollback plan known.
+**Exit:** Candidates are delivered or approved writes have receipts (or explicit
+pending/blocked status). An apply request requires the Phase 6 checks.
 
 ## Phase 6 - Verification
 

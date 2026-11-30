@@ -3,6 +3,9 @@
 Complete imported Voxel `video` records after the YouTube importer has supplied only
 authoritative platform metadata. This workflow owns editorial fields and relations; it
 never replaces importer-owned IDs, URLs, dates, statistics, thumbnails, or channel state.
+The imported-record completion and publish gate make this the primary route even when
+FAQ or excerpt writing is required. Standalone FAQ on an existing Video uses
+[`faq-authoring.md`](faq-authoring.md); it does not reopen importer or publication work.
 
 ## Entry Criteria
 
@@ -79,8 +82,11 @@ Process 5–10 Videos per bounded batch. Keep one packet and verdict per Video.
      `transcript`, or similar post-meta copy.
 3. Derive chapters only from caption/audio timestamps. Preserve existing YouTube chapters
    unless the timestamped transcript supplies a demonstrably better complete set.
-4. Enter `faq-authoring.md` for 3–6 FAQ rows supported by the transcript. Dispatch
-   `voxel-faq-author` packets in bounded batches; reject generic or unsupported questions.
+4. Use [FAQ authoring Phases 0–4](faq-authoring.md#phase-0---resolve-source-and-owner)
+   as a shared subflow for 3–6 transcript-supported rows. Pass the same frozen Video
+   packets to that route's bounded specialist and QA gate, reject generic or unsupported
+   questions, and carry only reviewed rows back into the Video candidate. This workflow
+   owns the write and publication; do not invoke FAQ apply.
 5. Reader-facing claims must be present in the transcript or an explicitly cited reliable
    source. Do not invent presenter credentials, legal/financial outcomes, prices, dates,
    statistics, or service promises.
@@ -100,13 +106,13 @@ Process 5–10 Videos per bounded batch. Keep one packet and verdict per Video.
    - H1/hook/excerpt passing live constraints;
    - FAQ and chapters either supported or explicitly omitted with a valid reason.
 2. Keep failures as drafts with a concise `_voxel_addon_video_backfill_status` reason.
-3. Centralize one write per record:
-   - core columns via `wpdev wp <site> post update`, including the transcript only through
-     `--post_content`;
-   - Voxel fields/relations via `wpdev voxel:set-field` or the post-bound field updater;
-   - author plus profile/user linkage without changing importer-owned source metadata.
-4. Read every record back immediately. Confirm unrelated importer fields and the
-   organization relation did not change.
+3. Apply one reviewed record delta through the discovered [content owners](../references/core/command-surface.md#content-writes).
+   The transcript belongs only to core `post_content`; include approved Voxel
+   fields, relations and author/profile linkage without changing importer data.
+   If the required guards cannot cover all participating owners, keep that
+   record held rather than splitting it into unguarded updates.
+4. Read every applied record back immediately. Confirm unrelated importer fields
+   and the organization relation did not change.
 
 
 **Exit:** Each record is written once and read-back-confirmed, or held as a draft with a reason.
@@ -118,8 +124,9 @@ Process 5–10 Videos per bounded batch. Keep one packet and verdict per Video.
 
 1. Re-run `wpdev voxel:data`; assert author/profile linkage, service relation, transcript,
    field lengths, FAQ/chapter JSON integrity, hierarchy parent, and YouTube-ID uniqueness.
-2. Publish only records whose Phase 4 gate is green. Never bulk-publish a partially passing
-   batch.
+2. Through the native publication owner, publish only authorized records with a
+   green Phase 4 gate and fresh readback. Keep duplicate/conflict and incomplete
+   records held; no batch publication on partial evidence.
 3. Reindex/purge through supported `wpdev` commands, then browser-verify every published
    Video when the batch is small; otherwise sample each presenter/service/content shape.
 4. Each browser leaf must prove expected transcript/author/service/FAQ content, no dynamic

@@ -119,7 +119,14 @@ The relation→`@each`→`related:` triad is how a Voxel post's related items be
 ## Author/profile + breadcrumb specifics
 
 - **Author archives** → the `profile` CPT config renders against the linked profile post (substrate §author↔profile; filter `lean_seo_schema_author_context`).
-- **BreadcrumbList** (`modules/schema/breadcrumb.php`) is emitted from the parent-derived permalink hierarchy — same ancestry `hierarchy:` reads.
+- **BreadcrumbList** (`modules/schema/breadcrumb.php`) is emitted from the parent-derived permalink hierarchy — same ancestry `hierarchy:` reads. Reuse this emitter instead of adding a second configured node. Expect one node on a deep child trail; the emitter intentionally omits front-page and shallow Home → Current trails, so a root article need not contain BreadcrumbList.
+
+## Explicit-subject preview acceptance
+
+1. Read `schema_catalog` and the existing target config; preview the proposed graph against at least two published subjects before applying through `schema_set`, then read it back and purge.
+2. Require nonempty, subject-correct `seo:title` and `seo:description`, canonical URL and dates; zero warnings alone cannot prove required properties survived pruning. For FAQ graphs, compare every rendered question/answer pair with the actual Voxel repeater, not just its row count. Use truthful author/publisher identity; a site Organization is preferable to an invented Person.
+3. If public metadata is populated but explicit previews omit it or repeat another subject, trace query context and memoization before changing bindings. Install the explicit post and singular query, resolve fresh singular SEO instead of the ambient request's memoized `lean_seo_get_data()`, and restore context in `finally`. Regress sequential subjects after warming an unrelated query, plus front-page identity and archive isolation.
+4. Verify every applied canonical graph directly and run `./wpdev schema:validate-live <site>` as an additional target-level check. Bind each verdict to its sampled URL; this command does not replace per-record coverage.
 
 ## Configure
 

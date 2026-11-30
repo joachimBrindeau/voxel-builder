@@ -1,0 +1,17 @@
+# Saved Elementor setting inventory
+
+Use for read-only questions about whether an EF control is authored anywhere, on one site or across sites.
+
+## Procedure
+
+1. Resolve the editor label to its canonical schema key, default, responsive representation and runtime consumer. Source matches establish implementation, not authored site usage.
+2. Discover the workspace MCP catalog and inspect the actual schemas of `site_list`, `site_capabilities`, `elementor_pages` and `elementor_export`. Use the documented site discovery before document reads. If a session-local stdio client is needed, connect the installed `@modelcontextprotocol/sdk` `Client` and `StdioClientTransport` to `bun run <checkout>/cli/src/mcp-server.ts`, with the checkout as working directory. A scratch script can use Node `createRequire(<checkout>/cli/package.json)` to resolve installed SDK imports. Close the client in `finally`.
+3. Export one representative EF document before building the walker. Identify the owner with `(node.widgetType ?? node.elType)` and recurse through `node.elements ?? []`: V3 stores widget tokens in `widgetType`, while V4 atomic nodes store them directly in `elType`. Check the observed sample and wrapper count before trusting zero matches; an otherwise successful walk can silently miss all V4 widgets.
+4. Decode the actual setting shape. A responsive boolean can be `{ "$$type": "ef-responsive-boolean", "value": { "desktop": { "$$type": "boolean", "value": false }, "tablet": null, "mobile": null } }`. The outer object is truthy even when the setting is off. Classify literal true, literal false, missing/default, null/inherited and dynamic/unresolved separately. Resolve null and absent breakpoint behavior from the current schema/runtime rather than assuming CSS-style inheritance. Include legacy breakpoint-suffixed keys when the owner supports them.
+5. Enumerate every site's documents with `elementor_pages`, then read them with `elementor_export`. Include saved templates and retain post type/status so current published documents, drafts, trash and revisions can be reported separately. Record only needed evidence: site, post ID/title/type/status, node ID/path, matching setting values and successful-read/error state. Checkpoint each site to scratch rather than retaining results only in tool output.
+6. Retry only failed reads, serially with a bounded longer client deadline when appropriate. Merge successful retries by `(site, postId)`; derive document, wrapper and match totals in code from the final merged records. Preserve persistent failures as coverage gaps. A failed site inventory has unknown document coverage, not zero documents. Do not rerun all successful exports because one read failed.
+7. Answer with enabled uses first, then explicit disabled occurrences and remaining gaps. Give checked document/wrapper counts and scope, including whether production was checked. Keep this a saved-data finding: an enabled setting in an unused template is not proof of rendered use. Inspect template assignment or public behavior only when making that stronger claim.
+
+## Completion
+
+Every enumerated document has one successful scan or explicit failure; counts come from the same final ledger used for findings. No content, settings, revisions, caches or repository files are changed by the audit. A partial inventory supports “no enabled uses found in the checked data,” not an unqualified site-wide absence claim.

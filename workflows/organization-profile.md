@@ -33,10 +33,10 @@ Load these files only after this route is selected:
   [`faq.md`](../references/organization/prompts/lanes/faq.md) lane prompts
 - Matching JSON schemas under
   [`../references/organization/schemas/`](../references/organization/schemas/)
-- [`content-generation.md`](content-generation.md) for field ownership, accepted
-  Voxel write commands, rollback, apply, purge, and runtime verification
-- [`faq-authoring.md`](faq-authoring.md) for reader-facing FAQ quality gates
-- [`curation.md`](curation.md) for sanctioned record mutation when applying
+- [Content apply mechanics](content-generation.md#phase-4---apply-through-the-gated-write-path)
+  and [curation edit gates](curation.md#edit) for authorized persistence.
+- [FAQ QA](../references/voxel/faq-authoring.md#qa-gate) for the FAQ lane. This is a
+  shared standard, not a second authoring, writer, or permission to use external tools.
 
 The prompt files preserve the supplied best-matcha.com/n8n task contracts. The JSON
 schemas are authoritative for output shape and bounds when prose and schema differ.
@@ -164,7 +164,7 @@ lane has written state or authored another lane's fields.
    python3 scripts/validate-organization-profile.py --lane faq --brand-name "Brand" faq.json
    ```
 
-2. Apply the FAQ quality gate from `faq-authoring.md` in addition to schema checks:
+2. Apply the linked FAQ quality gate in addition to schema checks:
    exactly 4-6 supported pairs, structurally varied, useful for purchase decisions,
    impossible to reuse unchanged for a competitor, and written as finished reader
    guidance rather than source-reporting boilerplate.

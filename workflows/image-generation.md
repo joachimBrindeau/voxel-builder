@@ -1,6 +1,10 @@
 # Image generation workflow for Voxel / Elementor WordPress sites
 
-Use this when generating featured images, hero images, OG/social images, schema images, or CPT/post thumbnails for Voxel/Elementor WordPress sites.
+Use this for new image assets and their authorized featured, hero, social, schema,
+or thumbnail assignment. The requested artifact is a media file/attachment. Configure
+Lean SEO generated OG profiles, dynamic slots, and fallback selection through
+[settings](settings.md#route-o--og-images); if that profile needs a new source image,
+this workflow supplies the accepted attachment ID, not the profile write.
 
 This workflow owns the Voxel/WordPress wiring and Joachim-specific quality gates. It does **not** duplicate global image-model logic. For model/tool behavior, backend usage, model tiers, cost, and prompt-engineering primitives, resolve the installed `seo-image-gen` capability first.
 

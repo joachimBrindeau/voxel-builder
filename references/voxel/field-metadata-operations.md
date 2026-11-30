@@ -142,7 +142,11 @@ bound or route record-value repair through `curation.md`; never truncate silentl
 
 ## Dry-run and apply
 
-Use the depth-specific writers documented in `command-surface.md`:
+Start with [MCP-first discovery](../core/command-surface.md#wpdev-mcp-vs-cli).
+This validator's current mutation journals bind exact CLI argv, so these paths
+require a scoped, approved CLI exception. If an MCP owner cannot produce evidence
+accepted by the current contract and no exception is approved, block apply.
+Record only actual executions. The depth-specific CLI forms:
 
 - Top-level field: `voxel:field-schema`, scoped to one CPT/key, update-only, scalar metadata patch.
 - Repeater subfield: `voxel:settings set`, one scalar attribute path per write.
@@ -154,8 +158,10 @@ Rules:
    scalars in files/argv-safe values.
 2. Resolve every arbitrary-depth nested path segment by key before dry-run and again before apply.
 3. Dry-run every mutation. Any skip, missing/duplicate match, or unexpected target blocks the CPT.
-4. Immediately before CPT apply, re-read/hash the option and compare untouched baseline regions plus
-   exact key/type/path identity. Concurrent drift blocks apply and requires re-inventory.
+4. Immediately before CPT apply, re-read/hash the option and compare untouched
+   regions and key/type/path identity. Concurrent drift blocks apply and requires re-inventory.
+   This read is not CAS: where concurrent edits are possible, require the reviewed
+   write-time guard or owner-enforced exclusion of other writers, or block.
 5. Apply only after all CPT dry-runs pass; centralize writes. On first failed/mismatched scalar write,
    stop later writes/CPTs and execute verified rollback.
 6. Write structured journals, not free-text claims: each `dry-run.json` mutation row has exactly

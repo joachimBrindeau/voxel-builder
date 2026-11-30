@@ -81,4 +81,4 @@ wp option get lean_seo_meta
 - **`title_meta_key='h1'` default is Voxel/Klarc-specific** — on a non-Voxel or differently-keyed site set the `lean_seo_title_meta_key` filter (return `''` to fall straight to `post_title`). This is the key agnostic caveat.
 - **Required rows**: an empty `lean_seo_meta` doesn't mean "unconfigured" — required kinds are materialized in the UI from `lean_seo_meta_setting_kinds()` defaults and can't be deleted.
 - **OG image is an attachment ID**, not a URL.
-- **Limits**: title trimmed to `document_title_limit` (default 60, filterable), description to `LEAN_SEO_DESC_LIMIT=155`, both with word-boundary/dangling-word trimming (EN + FR locale sets).
+- **Limits**: title trimmed to `document_title_limit` (default 60, filterable), description to `LEAN_SEO_DESC_LIMIT=155`, both with word-boundary/dangling-word trimming (EN + FR locale sets). Prove imported descriptions remain exact in the editorial owner separately from rendered-snippet checks; compare rendered meta with `lean_seo_meta_description()` output, not untrimmed CSV text. Trimming is not content loss in storage.

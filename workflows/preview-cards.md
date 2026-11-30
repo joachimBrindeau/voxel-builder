@@ -8,7 +8,11 @@ Create a complete Voxel CPT card family through one SSOT split:
   media and alt bindings, actions, visibility, language, and site focus.
 
 Never expand `card-bindings.ts` into a site-content policy engine. Command output is a
-valid transport scaffold, not the final editorial card design.
+valid transport scaffold, not the final editorial card design. A strip-only edit on
+an existing card uses [card actions](card-actions.md); card-family design consumes its
+payload contract without a second tree write. A donor replacement uses [site port](site-port.md)
+when the required output is the donor composition adapted to the target, rather than a
+new native sized family.
 
 ## Phase 1 — Inventory
 
@@ -16,8 +20,9 @@ valid transport scaffold, not the final editorial card design.
 
 1. Read `references/core/rules.md`, `references/core/criteria.md`, and
    `references/ef/card-scaffolding.md`.
-2. Run `wpdev voxel:fields`, `wpdev voxel:sample`, `wpdev voxel:templates`, and
-   `wpdev voxel:cards --audit` for the CPT.
+2. Discover the [native readers](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+   for field definitions, sample values, assigned templates and card audit. Scope
+   the evidence to this CPT; `voxel:cards --audit` names the audit operation.
 3. Classify fields by card use: identity, summary, logo, cover, taxonomy/status pills,
    location, relation/count, trust proof, contact/action destination, and fallback.
 
@@ -27,13 +32,13 @@ valid transport scaffold, not the final editorial card design.
 
 **Entry:** inventory complete and destructive replacement explicitly approved when needed.
 
-1. For clean replacement, export and delete legacy CPT card posts per
-   `references/ef/card-scaffolding.md`. All-CPT replacement must delete every actual
-   `elementor_library_type=card` post with `--force`, confirm zero remain, then clear
-   base/custom Voxel card registrations before regeneration.
-2. Run `wpdev voxel:cards <site> --type <key> --sizes small,medium,large,link -y`.
-3. Read returned IDs. Confirm `wpdev voxel:templates` shows large as base `card` and all
-   four IDs as `custom_card` rows.
+1. For replacement, use the [clean replacement gate](../references/ef/card-scaffolding.md#clean-replacement-protocol).
+   A new one-CPT family does not authorize deleting existing cards.
+2. Discover the canonical scaffold owner for the exact CPT and four sizes. The
+   CLI identifies this operation (`voxel:cards --type <key> --sizes small,medium,large,link`),
+   not proof of a guarded transport. Require reviewed scope, assignment preimages,
+   recovery and save effects; block if the owner or approved exception cannot supply them.
+3. Read back the assigned IDs: large as base `card`, all four as `custom_card`.
 
 **Exit:** four normalized scaffold posts exist and Voxel config points main to large.
 
@@ -72,8 +77,8 @@ actions, visibility gates, and fallbacks.
 
 1. Export each scaffold with `wpdev elementor:export`.
 2. Mutate through generated widget schema shapes only. Preserve canonical atomic base props.
-3. Normalize each candidate with `wpdev elementor:normalize`, then import through the
-   supported Elementor command so editor save/CSS regeneration runs.
+3. Normalize and validate each candidate offline, then use the [guarded document owner](../references/core/command-surface.md#write--verify).
+   Verify editor save and CSS effects separately; do not substitute an unguarded import.
 4. Do not alter Voxel registration IDs during content mutation.
 
 **Exit:** all four stored cards match their field-aware blueprints.

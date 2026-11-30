@@ -1,12 +1,13 @@
 # Voxel CPT Lifecycle
-Register a new Voxel custom post type with full lean-seo integration: fields, permalinks, schema, sitemap, search filters, index table, and Elementor template scaffolding.
+Register a new Voxel custom post type with full lean-seo integration: fields, permalinks, schema, sitemap, search filters, index table, and Elementor template scaffolding. Use [Command surface](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+for all site operations. Internal APIs below identify owners, not invocation methods.
 
 ## Entry criteria
 
 1. User request names a concrete CPT purpose, audience, and minimum record shape.
 2. Target site runs Voxel, lean-seo, and elementor-framework.
 3. Blueprint path is writable and committed source of truth can be updated before runtime config.
-4. Required slugs/permalink defaults are known or explicitly chosen before creating posts.
+4. Required slugs/permalink defaults are known before creating posts. Discovery identifies owners for registration, blueprint apply, permalink setup and index creation; unresolved prerequisites block dependent writes.
 
 ## Exit criteria
 
@@ -18,23 +19,20 @@ Register a new Voxel custom post type with full lean-seo integration: fields, pe
 ## Essential principles
 
 1. **Order matters.** Permalink defaults must be configured BEFORE creating any CPT posts. The auto-parent `wp_insert_post` hook only fires if the default already exists.
-2. **Blueprint is the source of truth.** All Voxel config (fields, filters, search, options) lives in a blueprint JSON at `plugins/custom/voxel-addon/modules/Templates/blueprints/<key>/post_types.json`. Never configure fields manually — always create/update the blueprint.
+2. **Blueprint is the source of truth.** Managed fields, filters, search and options live in a blueprint JSON at `plugins/custom/voxel-addon/modules/Templates/blueprints/<key>/post_types.json`. Never configure fields manually — always create/update the blueprint.
 3. **`has_archive` must be disabled.** Voxel defaults to `has_archive: true`, which creates a WP rewrite rule conflicting with lean-seo's parent-page permalink model. Always set `settings.options.archive.has_archive: "disabled"` in the blueprint.
 4. **All 4 templates must exist.** `wpdev voxel:create` scaffolds single, card, archive, and form templates. The card (preview) template is required for `ts-post-feed` to render items.
 5. **Index table before feeds.** Voxel feeds query an index table, not `wp_posts`. Create the table and index existing posts before testing feeds.
 
-## When to use this lifecycle
+## Route boundary
 
-- Creating a new Voxel CPT on any site using lean-seo's parent-page permalink model
-- Adding a content type that needs individual pages, feed listings, and schema markup
-- Extending the site with a new post type (glossaire, service, job listing, etc.)
-- Setting up Voxel search filters, sort ordering, or index tables for an existing CPT
-
-## When NOT to use
-
-- Modifying fields/config on an existing CPT — use Voxel admin UI or edit the blueprint directly (Phase 2 only)
-- Creating a CPT on a site without lean-seo — use Voxel admin UI only
-- Taxonomy creation — use the taxonomy blueprint system instead
+Use this lifecycle for a genuinely new Voxel type in the supported plugin baseline below.
+A stored or blueprint-managed type missing at runtime is an existing type: send its
+registration, field, search or index repair to [`cpt-repair.md`](cpt-repair.md). For
+editor-only field descriptions, placeholders or supported bounds, use
+[`field-metadata.md`](field-metadata.md). A new post of an existing type goes to its
+record owner (normally [`curation.md`](curation.md)); taxonomy creation uses the taxonomy
+blueprint system. Sites without Lean SEO are outside this lifecycle.
 
 ## Decision fork: public-content vs transactional CPT
 
@@ -56,9 +54,9 @@ A **transactional / private CPT** (RFQ board, leads, support tickets, inquiries,
 | Anonymity switcher | n/a | optional buyer-anonymity field |
 | Phase 4 work | full (schema + sitemap + markdown) | minimal — sitemap-exclude only |
 
-If the CPT is transactional, read `references/voxel/transactional-cpt-recipe.md`
-before Phase 2, then apply its deltas through the same lifecycle. Public-content CPTs use
-the base phases unchanged.
+If the CPT is transactional, read the [transactional recipe](../references/voxel/transactional-cpt-recipe.md)
+before Phase 2. Its deltas replace the matching public-content steps and verification
+assertions in Phases 2, 4, 6 and 7; this workflow still owns registration and sequence.
 
 ## Phase 0 — Prerequisites
 
@@ -69,63 +67,44 @@ the base phases unchanged.
 3. Detect conflicting permalink plugins and obtain agreement before deactivation.
 4. Record the prerequisite verdict and any operator decisions.
 
-The lifecycle assumes a specific plugin baseline. Each later phase calls into PHP that only exists when its owning plugin is active. Verify activation **before Phase 1** — activating mid-run is recoverable but the activation hooks may mutate live data on the site (option defaults, default-term inserts, table creates), so the operator must surface what's about to change and get explicit consent.
-
 ### Plugin activation gates
 
-| Plugin | Required for | Failure mode if inactive |
-|---|---|---|
-| `voxel-addon` (workspace plugin) | Phase 2 `TemplateImporter::apply` — full namespace `VoxelAddon\Modules\Templates\TemplateImporter` (see `plugins/custom/voxel-addon/modules/Templates/TemplateImporter.php:5,11`) | `Class 'VoxelAddon\Modules\Templates\TemplateImporter' not found` fatal in `wp eval-file` |
-| `lean-seo` (workspace plugin) | Phase 3 (`lean_seo_settings_set` — see `plugins/custom/lean-seo/includes/settings-store.php:143`), Phase 4 (`schema:*` CLI + `lean_seo_schema_graph` / `lean_seo_sitemap_high_priority_types` / `lean_seo_markdown_field_maps` filters) | `Call to undefined function lean_seo_settings_set()` (Phase 3); `schema:*` commands report no targets (Phase 4) |
-| `essential-addons-for-voxel` (third-party, optional) | `ea4v_only_show_field_<type>` form-field whitelist on `ts-create-post` widgets — narrows the buyer-facing form to a subset of blueprint fields. Alternative when this skill is absent: native Voxel `visibility_rules` in `references/voxel/voxel-field-visibility.md`. | Whitelist setting persists in widget JSON but is never consumed — every blueprint field renders in the buyer form |
-
-### One-liner gate (run before Phase 1)
-
-```bash
-wpdev wp <site> plugin status voxel-addon lean-seo --format=csv         # confirm both report active
-wpdev wp <site> plugin status essential-addons-for-voxel --format=csv   # optional — informs Phase 6 form-field strategy
-```
-
-If anything is inactive, surface to the user, then:
-
-```bash
-wpdev wp <site> plugin activate voxel-addon lean-seo
-```
+Use discovered site/plugin inventory for Voxel, Voxel Addon (blueprints), Lean SEO
+(permalinks and projections), and EF (template schema and runtime). The optional
+Essential Addons for Voxel form whitelist is ineffective when that plugin is
+inactive; use native [`visibility_rules`](../references/voxel/voxel-field-visibility.md)
+for the form’s access/display contract. If a required plugin is inactive, surface
+its activation effects and require explicit consent and a supported owner before
+continuing. Activation can seed options, terms and tables.
 
 ### EF data-migration health check (run before any Phase 5 `elementor:import`)
 
 A stale EF install — `_elementor_data` written against an older EF schema than the plugin at HEAD — silently renders broken (props the current renderer no longer reads, envelopes the migrator hasn't upgraded). Confirm no migration steps are pending before the lifecycle writes template data:
 
-```bash
-wpdev elementor:ef:migrate <site> status          # show pending EF data-migration steps + a stuck-lock indicator
-wpdev elementor:ef:migrate <site> run -y           # execute pending steps (run is default); --from <N> / --force to replay
-wpdev elementor:ef:migrate <site> release-lock     # only if status reports a stuck lock
-```
-
-`status` non-empty (pending steps) is a halt: run them (with operator consent — the migrator mutates `_elementor_data` across the site) before Phase 5, or the imported template lands on a drifted EF baseline. Mirrors the rule-1 `elementor:codegen` SSOT freshness gate, but for the live site's stored data rather than the offline schema artifact.
+Discover EF migration status before template writes. `elementor:ef:migrate status`,
+`run`, and `release-lock` identify separate operations in the
+[command surface](../references/core/command-surface.md#ef-plugin-cli-surfaces-elementoref).
+Pending migrations or a reported lock block template writes. Site-wide migration
+and lock release need their own approved scope and owner path.
 
 ### Permalink-routing prerequisite
 
 `lean-seo` owns CPT permalink routing across the workspace — its `permalink_default` model is authoritative for the rewrite layer. No third-party permalink plugin (e.g. the now-removed Permalink Manager Pro) should be installed. If any such plugin is unexpectedly present it will hijack rewrites and singles will 404, so treat its presence as drift to remove, not a supported branch:
 
-```bash
-wpdev wp <site> plugin list --status=active --field=name | grep -i permalink || echo "no third-party permalink plugin (expected)"
-```
-
-If a third-party permalink plugin shows up, surface it to the user and get agreement to deactivate it before Phase 3 — lean-seo cannot route singles while it is active.
-
-### Side-effect note
-
-Activating workspace plugins is not a no-op: `voxel-addon` registers blueprint sources on activation, `lean-seo` migrates option keys and seeds defaults. On a long-lived production site these hooks may write to options/tables in ways the operator did not request. Activate prerequisites **explicitly and with consent**, not silently mid-lifecycle.
+Use active plugin inventory, not a missing grep match, as evidence. If a conflicting
+plugin is active, obtain agreement and use its supported deactivation path before
+Phase 3. Otherwise leave permalink setup blocked.
 
 **Exit:** `voxel-addon` and `lean-seo` confirmed active; no third-party permalink plugin present (or its removal agreed with the user); operator has agreed to any plugin-activation side effects.
 
 ## Phase 1 — CPT Registration
 
-**Entry:** Phase 0 prerequisites met. Site exists, key is valid (lowercase alphanumeric + underscores, max 20 chars), CPT doesn't already exist.
+**Entry:** Phase 0 prerequisites met, registration is authorized, and the key is valid
+(lowercase alphanumeric + underscores, max 20 chars). Runtime, persisted registry and
+managed blueprint inventory all confirm this is a new type.
 
-1. Run `wpdev voxel:create <site> <key> --label <Label>`
-2. Record the 4 returned template IDs (single, card, archive, form)
+1. Use the native Voxel registration/scaffold owner for the new key (`voxel:create` is the CLI contract). Do not substitute a generic post create.
+2. Read back the registered key and four template roles (single, card, archive, form).
 
 **Exit:** CPT exists in `voxel:post_types`, 4 blank Elementor template pages created.
 
@@ -140,31 +119,23 @@ Activating workspace plugins is not a no-op: `voxel-addon` registers blueprint s
    - Follow the blueprint schema in [`blueprint-format.md`](../references/core/blueprint-format.md)
    - Put field descriptions, placeholders, and limits in blueprint source before apply. For later or bulk metadata convergence (including repeater subfields), hand off to [`field-metadata.md`](field-metadata.md) with site, CPT key, blueprint path/source-owner status, and live inventory. Blueprint-managed CPTs update source first; runtime-only legacy CPTs record missing source ownership as debt. Exact writers belong to [`command-surface.md`](../references/core/command-surface.md).
 3. Register in `modules/Templates/Templates.php` → `Templates::get_templates()`
-4. Apply: `$importer = new \VoxelAddon\Modules\Templates\TemplateImporter(); $importer->apply('<key>', '<key>', 'cpt');`
-5. **Reindex + recreate index table (mandatory after every blueprint apply).** Run `wpdev rebuild <site> --only reindex --recreate` and confirm exit 0. A plain reindex inserts post rows into the index table *that already exists* — it does **not** regenerate the table's column set from the new filter graph. When the blueprint adds new search-filter sources (keywords filter, taxonomy filter, date fields, etc.), the column list must be rebuilt by dropping and re-creating the table — which is exactly what `--recreate` now does inline before reindexing. Without it, the next `wp_insert_post` will explode with `Unknown column '_keywords' in 'field list'` (or similar). On a freshly-applied empty CPT, a plain reindex will happily report "0 posts indexed" while leaving the table stale or absent — so `--recreate` is non-negotiable after a blueprint change. (Reindex now covers all Voxel-managed CPTs in one pass; the blueprint apply writes the schema, `--recreate` rebuilds each index table's columns, and the reindex repopulates the rows that drive search filters and field ordering.) Skipping leaves the admin looking correct while production breaks silently.
-
-   To confirm the new sources landed, recreate the table manually and dump the resulting column list with this `wp eval-file` snippet:
-
-   ```bash
-   cat > /tmp/recreate-index.php <<'PHP'
-   <?php
-   $key = '<key>'; // <-- edit
-   $pt = \Voxel\Post_Type::get( $key );
-   if ( ! $pt ) { fwrite( STDERR, "CPT not found: {$key}\n" ); exit( 1 ); }
-   $pt->index_table->recreate();
-   global $wpdb;
-   $table = $pt->index_table->get_escaped_name();
-   $cols  = $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" );
-   echo "Recreated {$table} with " . count( $cols ) . " columns:\n";
-   foreach ( $cols as $c ) { echo "  - {$c}\n"; }
-   PHP
-   wpdev wp <site> "eval-file /tmp/recreate-index.php --skip-plugins=voxel-addon"
-   ```
-
-   Confirm the printed columns include the base set (`id`, `post_id`, `post_status`, `priority`) **plus** one column per configured search-filter source (e.g., `_keywords` for the keywords filter). If a configured source is missing from the output, the blueprint's `search.filters` section didn't apply — go back to step 4 before continuing.
-6. **Voxel cache clear (mandatory).** Run `wpdev voxel:cache <site> clear` so any cached blueprint copy is invalidated.
-7. Verify fields with `wpdev voxel:fields <site> <key>`.
-8. **Status check (mandatory before exit).** Run `wpdev voxel:status <site>` and confirm the CPT's index reports `OK`. A non-`OK` result means the blueprint didn't fully apply — halt and surface to the user rather than declaring Phase 2 done.
+4. Voxel Addon’s native Templates preview/apply delegates to `TemplateImporter`.
+   Require the exact blueprint/target diff, preserve site-specific settings and
+   template bindings, and read back the live config. If discovery offers no
+   guarded operation, report blueprint apply as blocked; the native Templates
+   screen is a separate operator handoff.
+5. **Recreate and reindex after blueprint apply, before any test post.** Use the
+   [index command contract](../references/core/command-surface.md#voxel-index_table--php-api)
+   for `wpdev rebuild <site> --only reindex --recreate`. It rebuilds **all** managed CPT
+   index tables; require authorization covering that scope or use a sanctioned
+   target-scoped owner with equivalent rebuild and reindex evidence. Verify the
+   target table’s actual columns through an audited read:
+   `id`, `post_id`, `post_status`, `priority`, and each configured filter-source
+   column (e.g. `_keywords`). Exit 0 or “0 posts indexed” alone is not evidence of
+   a valid schema. For missing columns, diagnose with [Common failures](../references/voxel/cpt-lifecycle-operations.md#common-failures)
+   and do not proceed to record creation.
+6. Verify Voxel blueprint-cache invalidation and read live fields through the owner.
+7. Require native index-health evidence for the CPT. CPT inventory is not index status. A non-`OK` result or missing evidence blocks record creation.
 
 **Exit:** CPT has fields, filters, search config, and correct options. Blueprint committed. Reindex + table-recreate + cache + status all clean.
 
@@ -172,13 +143,17 @@ Activating workspace plugins is not a no-op: `voxel-addon` registers blueprint s
 
 **Entry:** Phase 2 complete.
 
-1. Find the front page ID: `wpdev wp <site> option get page_on_front`
-2. Create parent page: `wpdev wp <site> post create --post_type=page --post_title='<Label>' --post_name=<key> --post_status=publish --post_parent=<front_page_id>`
-3. Record the page ID
-4. Set permalink default: `lean_seo_settings_set('permalink_default', '<key>', '<page_id>', 'page_select', '...')`
-5. Flush rewrite rules: `wpdev wp <site> rewrite flush`
-6. **Verify:** Create a test post, confirm URL resolves as `/<key>/<slug>/`, then delete test post
-7. **Title/description templates:** set the CPT's `title_template` and `desc_template` via `lean_seo_settings_set`. **If the CPT's singles are definitions (glossary / dictionary / defined term), point `desc_template` at a length-bounded teaser field (e.g. `%hook%`, Voxel-capped 35-120 chars), NOT the answer block** — a 40-60 word answer block exceeds the 155-char SERP limit and truncates mid-sentence. See [`../references/voxel/seo-defined-terms.md`](../references/voxel/seo-defined-terms.md) §The two-surface rule.
+1. Resolve the actual front page and intended parent page from native WordPress
+   reads. Use the page owner to create an authorized landing page if absent.
+2. Configure the exact parent through [Lean SEO settings](settings.md#route-c--crawl--permalinks).
+   Confirm persisted mapping and applicable rewrite refresh; a missing owner
+   capability blocks fixture creation.
+3. Create a tracked, authorized fixture through [curation](curation.md) only after
+   the default is stored. Confirm `/<key>/<slug>/` resolves; retain it for Phases 4–7.
+4. Configure title and description using [Metadata](settings.md#route-m--metadata).
+   For glossary singles use a bounded teaser (e.g. `%hook%`, 35–120 chars), not
+   the longer answer block; see the two-surface rule in
+   [the defined-term recipe](../references/voxel/seo-defined-terms.md).
 
 **Exit:** Parent page exists, permalink default configured, URL resolution verified, title/description templates set.
 
@@ -188,51 +163,45 @@ Permalink Manager Pro has been fully removed from the workspace. If Phase 0 surf
 
 ## Phase 4 — Schema, Sitemap, and Markdown Maps
 
-**Entry:** Phase 3 complete. Parent page ID known.
+**Entry:** Phase 3 complete. Parent page ID known. For a private type, run the
+transactional Phase 4 deltas and verify exclusion/noindex; do not execute the
+public inclusion or singular graph steps below.
 
-The lean-seo schema system has both a CLI surface (`wpdev schema:*`) and a code-side admin/filter surface. Use the CLI for read / write / validation; reach for filters only when emitting site-specific nodes that cannot be expressed by Schema Builder.
+[Lean SEO’s schema contract](../references/core/command-surface.md#schema-lean-seo) owns tool discovery, exact-target preview and validated persistence. Use reviewed source filters only for projections that Schema Builder cannot express, not to bypass its validation.
 
 Schema is config-only. Do not rely on or recreate hardcoded fallbacks for Organization, WebSite, WebPage, Article, FAQPage, DefinedTermSet, or BreadcrumbList. Every emitted node must come from the target config or an explicit developer filter.
 
-1. **Read existing config:** `wpdev schema:get <site> <key> --json` → returns the current schema JSON-LD config for the CPT target, or empty if none exists. Show the user before writing.
+1. Read and capture the exact current target config through the discovered schema owner. Show the scoped delta before writing.
 2. **Compose new schema config:** Author the JSON-LD shape (e.g., `Article`, `LocalBusiness`, `DefinedTerm`, or an explicit `@graph` with `WebPage`, `BreadcrumbList`, and domain entity nodes).
    - **For a glossary / dictionary / defined-term CPT**, use the complete worked graph in [`../references/voxel/seo-defined-terms-schema.md`](../references/voxel/seo-defined-terms-schema.md) — `WebPage` + `DefinedTerm` (`sameAs` via `@each`/`@map`, `termCode`/`alternateName` from an acronym field) + a site-level `DefinedTermSet`, and the hard rule to **never emit `FAQPage`** (deprecated by Google May 7 2026) **from the defined-term target you own**; a shared `page`/`post` target's own gated `FAQPage` node is a separate, wider decision. Visible FAQ content is optional and on-page only: render it only for genuine term-specific follow-up questions, never as boilerplate. **The recipe is not just schema:** [`../references/voxel/seo-defined-terms.md`](../references/voxel/seo-defined-terms.md) also mandates a required 400-800 word `content` body per term (anti-thin-content), **flat URLs** (parent terms to the CPT landing page, category via taxonomy — never nest under a category post), lateral related-term links (the `hierarchy-<cpt>-siblings` relation, **derived** from `post_parent` — never set directly), and a named author. Ship a term only when its per-term completion checklist is fully green — a definition-only page is thin and risks a scaled-content penalty.
    - Use config sources such as `post:title`, `seo:desc`, `post:permalink`, `hierarchy:trail`, `hierarchy:ancestors`, and `hierarchy:children`.
    - Use `@id` convention: `@ref:self#<fragment>` (e.g., `@ref:self#definedterm`, `@ref:self#localbusiness`, `@ref:self#webpage`)
    - For graph targets, set fragments explicitly in list refs: `{"@each":"hierarchy:children","@ref":"service"}`. `@ref: true` uses the target's configured default fragment and can point to the wrong node when the target's first `@graph` node is `WebPage`.
    - Omit empty fields (graceful degradation)
-   - Save to `/tmp/<key>-schema.json` so the CLI consumes it via `@filepath`.
-3. **Write config:** `wpdev schema:set <site> <key> @/tmp/<key>-schema.json`. The command runs `schema:validate` automatically before persisting; pass `--force` only when overriding a known-acceptable validation warning.
-4. **Static validation:** `wpdev schema:validate <site>` runs structural validation across all configured targets. Must return clean for all targets the CPT touches.
-5. **Live validation (gating step):** `wpdev schema:validate-live <site>` fetches a real rendered page for each configured target and validates the emitted JSON-LD against the schema config. **Phase 4 does not exit until this returns clean.** A live-validation failure means the rendered page is dropping or malforming a required field — diagnose before proceeding to Phase 5.
-6. **Rich-result validation (gating step):** `wpdev schema:rich-results <site>` validates the same rendered JSON-LD against Google Rich Results rules and reports **dangling `@id` references** — a graph can pass step 5 with every field well-formed yet still fail eligibility because a `@ref` points at a node that is never emitted (the `@ref: true` trap in step 2). **Phase 4 does not exit until this reports 0 blocking.**
+   - Save the exact reviewed candidate as an artifact.
+3. **Preview and write:** Use the schema contract on the exact target and representative published subject. Resolve validation failures before apply; never override validator findings. If the required preview, writer or validator is not available, report the step blocked.
+4. **Static validation:** Require all touched configs to pass the owner’s structural validator.
+5. **Live validation:** Verify emitted JSON-LD against the reviewed config at the exact published fixture URL. Diagnose missing or malformed properties before continuing.
+6. **Rich-result validation:** Require zero blocking findings, including dangling `@id` references. A valid shape alone does not prove graph integrity. Report the gate unverified if no supported validation path is available.
 7. **Code-side overlays (when needed):**
    - **Site-specific parent page schema:** Prefer an explicit page target config. If a filter is required, retrieve parent page ID via `lean_seo_settings_map('permalink_default')['<key>']` — NOT `get_page_by_path()`. Memoize with `static $cache`.
    - **No fallback cleanup filters:** Do not add filters that remove auto-emitted FAQ/Breadcrumb/etc.; those nodes should not be auto-emitted.
-8. **lean-seo filter registration:** add the CPT to `lean_seo_sitemap_high_priority_types`, and add its text fields and repeaters to `lean_seo_markdown_field_maps`.
+8. Verify sitemap inclusion and configure Markdown through the owning [settings routes](settings.md). Treat code-side overlays as separately reviewed source changes.
 
-**Exit:** Schema renders on CPT pages — `wpdev schema:validate-live <site>` returns clean and `wpdev schema:rich-results <site>` reports 0 blocking for the CPT target. Sitemap includes CPT. Markdown field map registered.
+**Exit:** Public: live schema validation is clean, rich-result validation reports
+0 blocking for the CPT target, and sitemap inclusion and the Markdown field map are
+verified. Record the real tested URL; absence of an eligible fixture is a blocker.
+Private: the transactional recipe's exclusion/noindex and graph checks pass.
 
-## Phase 5 — Index Table + Smart Internal Linking
+## Phase 5 — Verify Index And Smart Internal Linking
 
 **Entry:** Phase 4 complete.
 
-> **Warning — `create()` is not idempotent.** `\Voxel\Post_Types\Index_Table::create()` runs `CREATE TABLE IF NOT EXISTS` — if a stale table from a prior blueprint shape already exists, `create()` is a no-op and the column set is **never refreshed**. This is the root cause of a recurring failure: a `wp_insert_post` later crashed with `Unknown column '_keywords' in 'field list'` because Phase 2 indexed against a table whose schema predated the keywords filter. Always use `recreate()` (drops + creates) so re-running Phase 5 after blueprint edits is safe.
->
-> **Also:** `Index_Table` has no `delete()` method. The destructive verbs are `drop()` (table only) and `recreate()` (drop + create). Calling `->delete()` will fatal with `Call to undefined method`.
-
-1. Create (or recreate) the Voxel index table:
-   ```php
-   $pt = \Voxel\Post_Type::get('<key>');
-   $pt->index_table->recreate();   // drop if exists, then create — safe to re-run
-   ```
-2. Verify the column set includes every configured search-filter source:
-   ```bash
-   wpdev wp <site> "db query 'SHOW COLUMNS FROM wp_voxel_index_<key>'"
-   ```
-   Confirm `_keywords` is present whenever the blueprint declares a keywords filter, and that each field-filter source has its matching column.
-3. Index any existing posts (`\Voxel\Post::force_get($id)->index()` per post)
-4. Verify Smart Internal Linking includes the CPT (default "Any Type" settings include all public CPTs — just confirm CPT key is not in `silm_excluded_post_types`)
+1. Recheck the Phase 2 column proof, index status and membership after the URL probe.
+   If the filter graph changed, return to Phase 2's rebuild and reindex gate;
+   verification itself does not drop tables.
+2. Verify Smart Internal Linking includes the CPT (default “Any Type” includes all
+   public types; confirm the key is not in `silm_excluded_post_types`).
 
 **Exit:** Index table exists (`wp_voxel_index_<key>`) with the full column set, posts indexed, Smart Internal Linking verified.
 
@@ -243,42 +212,46 @@ Schema is config-only. Do not rely on or recreate hardcoded fallbacks for Organi
 Templates are built in the Elementor editor. Provide the user with:
 
 1. **Template URLs** for each of the 4 templates (from Phase 1 IDs).
-2. **Preview cards** — for the `card` role, follow `references/ef/card-scaffolding.md`.
-   `wpdev voxel:cards <site> --type <key>` produces small, medium, large, and link
-   `ef-card` widgets, registers all four in `custom_templates.card[]`, and the generated
-   large template must then be assigned as the base/main `templates.card`. A replacement
-   is complete only after delete/export discipline, assignment read-back, registry audit,
-   and four-card lint.
-3. **For single / archive widget JSON**: run the page-planning sub-pipeline first ([`page-planning.md`](page-planning.md) §2a–§2g — Field Inventory → SSOT Read → Archetype Selection → Section Blueprints → adversarial review → reconciliation → computed §2g gate), then hand off to the [Elementor build pipeline](build.md) for schema-driven, parallel-subagent construction. Both steps are mandatory per [`rules.md`](../references/core/rules.md) rule 8 — never hand-write widget JSON from memory and never skip the Plan Document.
-4. **Remind** the user that programmatically-written templates need an Elementor editor save to generate CSS/JS.
+2. **Preview cards:** use [`preview-cards.md`](preview-cards.md) and its scaffold,
+   assignment, registry audit, lint and browser gates. Pass the new CPT key and IDs;
+   do not separately scaffold the same card family here.
+3. **Single / archive widget JSON:** hand off the single/general EF tree to
+   [`build.md`](build.md) and a separately requested public archive/results surface to
+   [`archive-search-pages.md`](archive-search-pages.md). Preserve the new CPT's chosen
+   URL ownership. For non-trivial single/archive widget authoring, require the gated
+   [`page-planning.md`](page-planning.md) Plan (§2a–§2g, per rule 8) before widget fan-out.
+4. Collect the tree owners' stored read-back, save/CSS and lint receipts. Verify the
+   served assets; a saved-tree receipt alone does not prove public rendering.
 
-**Exit:** User informed of template URLs. Preview cards scaffolded if applicable. For non-trivial single/archive builds, a gated Plan Document (§2g green — auto or operator-`APPROVED`) exists at `/tmp/plan-<post_id>.md` before any widget fan-out begins.
+**Exit:** Four template URLs are recorded. Requested tree or card work has its
+owner's apply and verification receipts (or explicit blockers); unbuilt scaffold IDs
+are not accepted as finished templates. For non-trivial builds the §2g Plan gate
+(`green` or operator-`APPROVED`) was recorded before widget fan-out.
 ## Phase 7 — Verification
 **Entry:** Phase 6 complete.
 
-1. Create a test post with sample data in all fields
+1. Read back the tracked test fixture from Phase 3 and complete representative sample
+   values for every field under test.
 2. Verify:
    - URL resolves: `/<key>/<slug>/`
    - Breadcrumbs: Home → Parent → Post
    - Schema: `curl -sL <url> | grep ld+json` — correct `@type`
    - Sitemap: CPT appears in XML sitemap
    - Parent page: renders at `/<key>/`
+   For the private variant, use the transactional Phase 7 schema, exclusion, and
+   DM/anonymity acceptance instead of the public schema/sitemap assertions above.
 3. **Visual smoke-test** the new CPT's templates (single + card-in-feed) using [`build.md`](build.md) Phase 6: batch representative URL leaves, keep unique browser sessions per URL, and confirm dynamic tags, CSS, layout assertions, and console/page errors.
-4. Delete test post
-**Exit:** All verifications pass. CPT is production-ready (pending template visual design).
+4. Remove the tracked test fixture and confirm it is absent from the active index and
+   discovery surfaces. A blocked run must report any remaining fixture and cleanup needed.
+**Exit:** Registration, selected recipe and runtime checks pass. Report any pending
+or blocked template design separately; do not claim production readiness for blank
+scaffolds or unverified rendered behavior.
 
-## Transactional / Private CPT Variant
-
-When the CPT represents RFQs, leads, inquiries, support tickets, or other private
-workflow records, read `references/voxel/transactional-cpt-recipe.md` before Phase 2.
-That reference owns only the field/access/template deltas; this lifecycle still owns
-registration, application order, and verification.
 ## Operational Reference
 
-Field conventions, mandatory option overrides, failure recovery, modified-file ownership,
-and revision-pruning commands live in
-`references/voxel/cpt-lifecycle-operations.md`. Read the relevant section when its
-condition occurs; do not load it for every lifecycle run.
+Use the [operational reference](../references/voxel/cpt-lifecycle-operations.md#field-and-setting-reference)
+for field conventions, required options and failure diagnosis. Use the command
+surface for recovery; preserve revision history during lifecycle work.
 
 ## Mistake guards
 
@@ -287,13 +260,15 @@ condition occurs; do not load it for every lifecycle run.
 - Never skip reindex/search/schema/sitemap verification after field or filter changes.
 ## Success criteria
 
-- [ ] CPT registered with correct settings (has_archive disabled, hierarchical enabled)
+- [ ] CPT registered with the intended route settings (`has_archive` disabled for
+  the Lean SEO parent-page route; any separately authorized native archive has its
+  own URL and acceptance evidence) and hierarchy enabled
 - [ ] Blueprint created and committed
-- [ ] Fields verified via `wpdev voxel:fields`
+- [ ] Field definitions verified through the discovered Voxel owner
 - [ ] Parent page exists at `/<key>/`
 - [ ] Permalink default configured
 - [ ] URL resolution verified with test post
-- [ ] Schema renders correctly (verified via curl)
-- [ ] Sitemap includes CPT
+- [ ] Public: schema renders correctly and sitemap includes CPT; private: recipe's
+  noindex, sitemap exclusion, schema and access checks pass
 - [ ] Index table created
 - [ ] 4 template URLs provided to user

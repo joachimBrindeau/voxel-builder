@@ -107,7 +107,12 @@ Dynamic tag expressions bound to **string-type prop values** in Elementor settin
 
 Voxel's custom Elementor controls check for the `@tags()` prefix before invoking `\Voxel\render()`. Without the wrapper on a string-type prop, the literal `@post(...)` text leaks into the rendered HTML.
 
-**Exception:** the `vx` `$$type` envelope holds the raw expression without `@tags()`. This is used for non-string prop slots — `_cssid` (id binding) and image-id refs (attachment IDs the renderer dereferences directly):
+**Exception:** a direct `vx` `$$type` envelope holds the raw expression without
+`@tags()`, including text-valued EF content-row `value` cells that support direct dynamic
+binding, `_cssid` bindings, and image attachment refs. Choose by the actual stored
+primitive/envelope and live schema, not by whether the rendered output is text. A
+string cell using Voxel's string-control parser needs the wrapper; a direct `vx` cell
+does not:
 
 ```
 {$$type: 'vx', value: '@post(types.slug)-@post(slug)'}
@@ -191,6 +196,11 @@ Source: `app/dynamic-data/modifiers/control-structures/`. These set a boolean fl
 | `.is_unchecked()` | — | value empty (switch/checkbox falsy) |
 | `.contains(needle)` | needle | `mb_stripos` finds needle (case-insensitive) |
 | `.does_not_contain(needle)` | needle | inverse of above |
+
+Guard a dynamic substring needle for nonemptiness before using `.contains(needle)`
+to suppress duplicate content: `contains('')` is true, so an empty job or subtitle can
+silently hide a legitimate row. Test both empty-needle and populated-needle cases in
+the native resolver rather than inferring the condition from a populated example.
 
 ### Conditional output
 

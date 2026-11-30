@@ -61,8 +61,13 @@ Never mix modes inside a batch. Partition by role, mode, and input shape before 
 
 1. Enumerate leaves with stable scope ids such as `widget:<id>`, `section:<cssid>`,
    `url:<canonical>`, or `entity:<post_type>:<id>`.
-2. Prove leaves do not overlap. Shared parent context is read-only and may be repeated;
-   owned mutation paths may not overlap.
+2. Prove owned payloads do not overlap. Shared parent context is read-only and may be
+   repeated. For parent and child widgets in the same build, declare shell assembly:
+   each leaf owns only its node shell, emits `elements: []`, and returns ordered
+   `expected_child_ids`; the orchestrator alone reconnects children from the manifest.
+   Ancestor/descendant paths are then addresses, not overlapping subtree ownership.
+   Otherwise require disjoint complete subtrees. Reject a parent payload embedding a
+   child that another leaf also owns, because assembly would duplicate or overwrite it.
 3. Group 5-10 homogeneous leaves per batch. Keep a smaller final batch; never pad with
    unrelated work. Use a declared `batch_exception: oversized_leaf` only where this
    contract names it.

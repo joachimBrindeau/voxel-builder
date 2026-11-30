@@ -32,10 +32,11 @@ golden loopable-row envelopes. This workflow is the *process*; that file is the
 
 **Not for:** the `link` preview-card size. It is an inline title reference and
 intentionally has **no** `ts_actions`; skip it. Scaffolding the card itself →
-the cards flow (`build.md` §Cards) / `wpdev voxel:cards`.
-The heading-title permalink link is a *content-block* concern — the action suite on a
-`content_blocks` row whose `kind` is `heading` (cell `type` + `link`), not an
-`ts_actions` row — see [`build.md`](build.md) §Cards.
+[`preview-cards.md`](preview-cards.md). A heading-title permalink is a `content_blocks`
+row, not an action strip; it stays with the owning tree (or preview-card family).
+When a larger workflow owns the tree, use Phases 0–3 to return a validated payload;
+that caller applies and verifies it once. A separately requested strip-only change
+continues through this workflow's own apply and verification gates.
 
 ---
 
@@ -100,11 +101,10 @@ The heading-title permalink link is a *content-block* concern — the action sui
    Collect a value for **every** required cell — never invent extras the resolver
    ignores.
 2. Choose static vs dynamic per cell (Rule 5):
-   - **`action_link` `link.destination`** → `@post(permalink)` for "open this post".
-     **Never `@post(url)`** — it resolves to an empty string in this Voxel build
-     (verify any permalink dtag with `wpdev wp <site> eval` + `\Voxel\render` before
-     trusting it; `@post(permalink)` and `@post(:url)` resolve, `@post(url)` and
-     `@post(:permalink)` do not).
+   - **`action_link` `link.destination`** → `@post(permalink)` for "open this post";
+     otherwise use the approved static URL or verified dynamic source. Record
+     the expected value and settled destination. Verify dynamic values in a
+     supported native preview or render; `@post(url)` is not the permalink tag.
    - **`phone` / `email` / `address`** → bind to the CPT field
      (`@post(<field_key>)`) when the card loops posts; static only for fixed
      navbar CTAs.
@@ -156,17 +156,16 @@ label, icon, and tooltip — plus host-level dynamic styles when visual emphasis
 
 **Entry:** the envelope from Phase 3.
 
-1. Write through the CLI loop, never a raw postmeta poke. Prefer the atomic mutator
-(lint → CSS regen → cache purge → optional fetch):
-```bash
-wpdev elementor:mutate <site> <post_id> <mutator.php>   # mutator sets settings.ts_actions
-# or, for a whole-card replace:
-wpdev elementor:import <site> <post_id> <file.json>     # passes the pre-write schema gate
-```
-2. Require the mutator/import to emit clean JSON via the canonical write path (direct SQL by
-`meta_id`, `JSON_UNESCAPED_UNICODE`) — see `cli/src/utils/elementor/write.ts`.
+1. Freeze the host node ID, exact strip prop and reviewed document preimage.
+   Validate the candidate offline; only the approved action rows and explicitly
+   approved host styles may differ.
+2. Apply through the [guarded Elementor writer](../references/core/command-surface.md#write--verify).
+   Discover matching MCP coverage first; if no scoped writer preserves the
+   expected preimage, readback and required derived effects, block apply. A
+   generic import or a CLI command name is not proof of those safeguards.
 
-**Exit:** `ts_actions` written; CSS regenerated; caches purged.
+**Exit:** The exact prop delta reads back, unrelated settings are unchanged and
+applicable save, CSS and cache effects are verified.
 
 ---
 
@@ -174,16 +173,15 @@ wpdev elementor:import <site> <post_id> <file.json>     # passes the pre-write s
 
 **Entry:** actions applied.
 
-1. **Schema:** `wpdev elementor:lint <site> --post <post_id>` — halt on new findings.
-2. **Resolution:** render the card against a real post and assert each action's
-   destination/payload is non-empty:
-   ```bash
-   wpdev wp <site> eval '$p=get_posts(["post_type"=>"<cpt>","numberposts"=>1])[0];
-     \Voxel\set_current_post(\Voxel\Post::get($p->ID));
-     echo \Elementor\Plugin::$instance->documents->get(<card_id>)->get_content();' | grep -o 'href="[^"]*"'
-   ```
-   Confirm `action_link` hrefs equal `get_permalink($p->ID)` — an empty `href=""`
-   means the destination dtag did not resolve (the `@post(url)` trap).
+1. **Schema:** Require the discovered equivalent of per-document Elementor lint
+   or an explicitly approved CLI exception; halt on new findings.
+2. **Resolution:** In the real rendered host and representative record context,
+   identify each row by its label and role. Compare its non-empty destination to
+   the approved destination for that row, then click and assert the settled URL
+   (including any approved redirect). Only “open this post” requires the current
+   record permalink. For phone, email, modal or other non-navigation actions,
+   verify the approved protocol, payload or observed native effect; do not
+   send a message or perform another side effect without authorization.
 3. **Runtime actions:** for any non-self-contained type, verify in a real browser
    per [`browser.md`](../references/verification/browser.md) — an inert `<button>` in the live
    DOM means the page is missing the required Voxel piece (Phase 1 gate missed it).
@@ -192,7 +190,7 @@ wpdev elementor:import <site> <post_id> <file.json>     # passes the pre-write s
    browser, verify one strong CTA and neutral supporting CTAs through computed
    `background-color`, `color`, and `border-color` values.
 
-**Exit:** lint clean; every `action_link` resolves to its permalink; runtime
+**Exit:** lint clean; every `action_link` reaches its approved destination; runtime
 actions are live (or consciously accepted as advanced-list-only); action emphasis
 is rendered through valid host-level dynamic styles.
 
@@ -212,5 +210,5 @@ is rendered through valid host-level dynamic styles.
 - Adding `ts_actions` to the `link` preview-card size — it is title-only by design.
 - Putting visual-presentation fields on action rows. Keep row data behavioral and
   style the rendered buttons through the owning atomic node's dynamic styles.
-- Hand-writing `_elementor_data` without the lint gate / CSS regen — use `elementor:mutate` or `elementor:import`.
+- Writing outside the guarded document owner or omitting lint and derived-state checks.
 - `is_equal_to` on a taxonomy/multiselect/relation sub-field in a loop visibility rule — use `contains`.

@@ -1,7 +1,10 @@
 # Known Defect-Class Repair
 
 Use this fast path only when a target matches one catalog signature exactly. Novel or
-ambiguous defects return to read-only audit and the owning mutation workflow.
+ambiguous defects use the owning mutation workflow's baseline; use [audit](audit.md)
+only for a separately requested independent report or when unresolved ownership needs
+rendered diagnosis. Matching an exact catalog signature does not authorize either
+confirmation gate.
 
 ## Known-Class Catalog
 
@@ -49,8 +52,8 @@ ambiguous defects return to read-only audit and the owning mutation workflow.
 **Entry:** Gate 1 selection is explicit.
 
 1. Build one idempotent mutator using authoritative `EF\Envelope::*` factories.
-2. Show the exact `wpdev elementor:mutate` command, rollback command, and verification
-   assertions.
+2. Show the exact guarded request and recovery through the [document owner](../references/core/command-surface.md#write--verify),
+   with verification assertions. Block if the owner cannot enforce the preimage.
 3. Require explicit execute confirmation.
 
 **Exit:** Exact commands are confirmed, or the workflow halts without mutation.

@@ -1,19 +1,20 @@
 # Page Planning Pipeline — section-by-section, adversarially-reviewed, SSOT-driven
 
-Plan non-trivial EF pages/templates before build or migration. The orchestrator owns the
-Plan Document and gates; specialists return bounded leaf batches for phrasing, layout, and
-adversarial criteria. No specialist edits the Plan Document.
+Return a gated Plan to the workflow that owns the EF tree or geo-child. This is a
+shared sub-pipeline, never the primary owner or a writer. Use build mode for EF design
+and migration mode for legacy conversion (including the preservation criterion). The
+caller keeps its own acceptance gate and hands in the source and target scope; the
+orchestrator alone owns Plan edits and gates.
 
 ## Entry criteria
 
-Before invoking this sub-pipeline, Phase 1 must have produced:
+The caller supplies Phase 1 evidence, collected through [Command surface](../references/core/command-surface.md#wpdev-mcp-vs-cli):
 
-- `wpdev elementor:dump <site> all --post <id> --json` (when modifying existing).
-- `wpdev voxel:fields <site> <cpt_key>` output (the universe of available data).
-- `wpdev voxel:sample <site> <cpt_key>` run — exports the **most-complete posts** (ranked by filled fields + relations + repeaters) to a temp folder, so the inventory is built from the richest real data the CPT has, not a random or single post. `wpdev voxel:data <site> --id <example_post>` then reads rendered values on those sampled posts (one is never enough — the data-wiring and coverage adversaries reject single-post inventories).
-- `wpdev elementor:codegen` was run at the start of the run (regenerates `cli/src/generated/widget-schemas.json`, the only schema artifact). Every widget pick in the plan is validated against that artifact.
-- The **rebuild-vs-revise** call was made in Phase 0 (see [`build.md`](build.md) §Phase 0): when the existing tree is worse than starting clean, the plan is composed greenfield and the existing data is discarded at write; otherwise the plan revises in place.
-- **For migration mode only:** 1-3 production page URL(s) corresponding to the local post being migrated. Resolve trivially via `./wpdev remote:list` (gives the live host) + `?p=<post_id>` — WordPress core resolves `https://<prod_host>/?p=<id>` to the canonical permalink for any post type via 302 redirect (no CLI helper required, no permalink template knowledge needed). For archive / page templates: list 1-3 representative post ids of the same CPT and pass `?p=<id>` for each. The migration-preservation criterion opens these URLs with the `agent-browser` CLI and reads the rendered, visitor-visible text to build the content baseline (it renders JS, so Voxel dynamic tags resolve exactly as a visitor sees them — see [`browser.md`](../references/verification/browser.md) §Production-page baseline).
+- The full stored Elementor tree and source document identity when modifying an existing document. Use the discovered `elementor_export` for parsed data; it does not prove exact storage bytes for a guarded write.
+- Live CPT field definitions and values from multiple representative real records: complete, typical and sparse. Use the discovered `voxel_fields` and `voxel_post_data` where available. A ranked sample can guide selection but cannot stand in for target-site reads or a representative range.
+- Checked EF schema artifact (`cli/src/generated/widget-schemas.json`) and freshness evidence. Offline codegen/check is an artifact operation, not site discovery. Require the artifact and its check before choosing widgets.
+- The **rebuild-vs-revise** decision from [Build Phase 0](build.md#phase-0---preflight-and-strategy), with source preservation scope.
+- **Migration only:** 1–3 verified production visitor URLs for corresponding content. Resolve the production identity through MCP remote inventory and the caller’s source evidence, then verify each canonical permalink and document identity. Never assume local and remote IDs match. Use the [rendered production baseline](../references/verification/browser.md) for preservation review.
 
 If any input is missing, halt — do not enter Phase 2.
 
@@ -38,9 +39,9 @@ Only then does Phase 3 (widget fan-out) start. Lack of any of the four is a hard
 
 **Steps:**
 
-1. Read `wpdev voxel:fields <site> <cpt_key>` output. List every field (key, type, label) and every traversable-relation expression (`@post(<relation>.<target_field>)`).
-   - **Resolve each field's correct accessor up front from the field-type → accessor table in [`../references/voxel/voxel-tags.md`](../references/voxel/voxel-tags.md) §Object fields — do NOT ad-hoc probe with `\Voxel\render`.** The recurring traps: `select`/`multiselect` render empty unless you use `.label` (display) / `.value` (compare); a field key that collides with a built-in property (`status`, `url`, `title`, `date`, `author`, `id`, `content`, `excerpt`, `slug`) needs the **`field:` disambiguator** (`@post(field:status.label)` → "Open", not the WP post status "Published"); dates use `.date_format(j F Y)` (there is no `.format()`); relation/multiselect joins use `.list( • )` (the tokenizer splits args on `,`, so a comma separator is inaccessible); switchers use `@post(<key>).is_checked().then(X).else(Y)`. Record the resolved accessor in the inventory's Settings/affordance notes, then confirm with ONE `wpdev voxel:data` read per field — not a render-probe loop.
-2. For each post in the sample, read `wpdev voxel:data <site> --id <example_post>` and record per-field `nonempty: yes|no`.
+1. Read the caller’s native field-definition evidence. List every field (key, type, label) and every traversable-relation expression (`@post(<relation>.<target_field>)`).
+   - **Resolve each field's correct accessor up front from the field-type → accessor table in [`../references/voxel/voxel-tags.md`](../references/voxel/voxel-tags.md) §Object fields — do NOT ad-hoc probe with `\Voxel\render`.** The recurring traps: `select`/`multiselect` render empty unless you use `.label` (display) / `.value` (compare); a field key that collides with a built-in property (`status`, `url`, `title`, `date`, `author`, `id`, `content`, `excerpt`, `slug`) needs the **`field:` disambiguator** (`@post(field:status.label)` → "Open", not the WP post status "Published"); dates use `.date_format(j F Y)` (there is no `.format()`); relation/multiselect joins use `.list( • )` (the tokenizer splits args on `,`, so a comma separator is inaccessible); switchers use `@post(<key>).is_checked().then(X).else(Y)`. Record the resolved accessor in the inventory's Settings/affordance notes, then confirm from the captured per-record values; use a targeted owner read only for missing evidence.
+2. For each sampled post, record per-field `nonempty: yes|no` from its owner readback.
 3. Compute a **Field Inventory Table** in the Plan Document (markdown table, no prose):
 
    | Key | Type | Label | Post A | Post B | Post C | Class | Target section |
@@ -81,10 +82,10 @@ Only then does Phase 3 (widget fan-out) start. Lack of any of the four is a hard
    | ef-cal | widget-schemas.json | 6 | — | (consider for target-date field) |
    | ef-wrapper | schema + reserved keys | loop/template props | template/loop wrapper | repeated sections, related posts, relation surfaces |
 
-2. The plan MUST NOT name new Voxel `ts-*` widgets. If an existing template already contains a `ts-*` node, list it under "legacy preserved nodes" with the dump source and mark it `preserve verbatim`; do not use it as a new section archetype.
+2. The plan MUST NOT name new Voxel `ts-*` widgets. If an existing template already contains a `ts-*` node, list it under "legacy preserved nodes" with the source document and node ID and mark it `preserve verbatim`; do not use it as a new section archetype.
 3. For every prop the plan binds (heading text, image source, action link, loop source, visibility rule, template id), record the prop's `$$type` envelope shape from the SSOT. The data-wiring adversary will check shape correctness against the live schema.
 
-**Exit:** every new widget in the plan exists in the EF SSOT; every prop has its envelope shape recorded. Any `ts-*` mention is preservation-only and has a verbatim dump source, not a rebuild/customization plan.
+**Exit:** every new widget in the plan exists in the EF SSOT; every prop has its envelope shape recorded. Any `ts-*` mention is preservation-only and has a verbatim stored-tree source, not a rebuild/customization plan.
 
 ## Phase 2c - Select Archetypes And Vocabulary
 
@@ -163,7 +164,7 @@ When the computed gate is green the orchestrator writes `GATE: green (auto)` to 
 - an `override` whose validity is genuinely a judgment call the predicate can't settle,
 - or a run the caller explicitly flagged `--require-approval` (high-stakes templates, global header/footer).
 
-On escalation the operator writes exactly one of: `APPROVED` (force the gate green, overriding the residual — logged with the operator as author), `REVISE: <instructions>` (re-enter §2c–§2f), or `REJECT: <reason>` (halt). Silence is not approval and not proceed — an escalated, unanswered gate blocks.
+On escalation the operator records `APPROVED` (accept the named residual planning judgments; log the author and reasons), `REVISE: <instructions>` (re-enter §2c–§2f), or `REJECT: <reason>` (halt). Approval cannot replace missing evidence, structural validation, schema validation, or writer safeguards. An unanswered escalation blocks.
 
 **Exit:** the Plan Document carries `GATE: green (auto)` or an operator `APPROVED`; control returns to the caller pipeline (Phase 3 — widget fan-out).
 
@@ -173,15 +174,22 @@ The required document structure, Blueprint schema, examples, and gate block live
 `references/core/page-plan-contract.md`. Treat that file as the output schema; do not
 invent alternate headings or columns.
 
-## How build.md and migrate.md invoke this
+## Caller-specific inputs
 
-Both reference files' Phase 2 sections delegate here entirely. Their pipeline tables now read "Phase 2 — see [`page-planning.md`](page-planning.md)" — no parallel planning prose lives in either of them.
+- [Build](build.md) and [site port](site-port.md): supply the frozen target tree and
+  revision/build strategy; port also supplies the adaptation manifest. If the port
+  converts legacy nodes, use the donor's rendered information in migration mode.
+- [Migrate](migrate.md): supply the Phase 0 rendered information manifest and Phase 1
+  skeleton; include `migration-preservation` in §2e. Only omit that criterion when no
+  legacy conversion is in scope.
+- [Archive/search](archive-search-pages.md): supply the chosen URL/query owner,
+  sibling pattern, live filter/order keys, and result-card IDs. Lifecycle requires
+  the Plan from the owning template route for non-trivial builds.
+- [Geolocation](geolocation.md): supply the resolved justification report and approved
+  locale/field scope; it does not replace the Plan gate.
 
-The pipelines differ only in:
-- **build** mode: the full panel minus migration-preservation dispatched in §2e (migration-preservation skipped).
-- **migration** mode: the full panel including migration-preservation dispatched in §2e (migration-preservation enforced).
-
-Everything else — inventory, SSOT read, archetype selection, blueprint composition, reconciliation, the computed gate — is identical.
+Return the gated Plan path/hash and exact reviewed Blueprint to the caller before
+widget fan-out. A green Plan does not authorize a write on its own.
 
 ## Mistake guards
 
@@ -191,7 +199,7 @@ Everything else — inventory, SSOT read, archetype selection, blueprint composi
 
 ## Anti-patterns (HARD)
 
-- **Skipping §2a Field Inventory.** "I know what fields this CPT has" is the failure mode that produced a data-rich CPT rendered as a near-empty single-`ef-card` template. Every plan reads `voxel:fields` AND `voxel:data` on a representative sample of real posts.
+- **Skipping §2a Field Inventory.** "I know what fields this CPT has" is the failure mode that produced a data-rich CPT rendered as a near-empty single-`ef-card` template. Every plan uses live field definitions and representative record values.
 - **Picking widgets from memory in §2b.** The committed SSOT exists for a reason — every widget pick comes from `cli/src/generated/widget-schemas.json`. If the artifact is stale, regenerate via `wpdev elementor:codegen`.
 - **Inventing archetypes in §2c.** Reuse from the §2c catalog. If a new archetype is genuinely needed, dispatch the pattern-reuse adversary explicitly and ask it to find a peer template — silently inventing a one-off shape is the failure mode that produces site-wide visual inconsistency.
 - **Single-pass §2e.** Whenever the plan has materially changed, re-run the adversaries — they review the revised plan, not the original.
@@ -207,7 +215,9 @@ Everything else — inventory, SSOT read, archetype selection, blueprint composi
 
 ## When NOT to use this pipeline
 
-- Preview cards (the cards flow (`workflows/build.md` §Cards) is purpose-built and idempotent — see [`build.md`](build.md) §Cards).
-- Single-widget surgical patch (e.g. fixing one `_cssid`, swapping one icon). Use the [`build.md`](build.md) §Modifying existing data path with the Behavior Contract instead.
-- Global templates (header / footer / 404) that are site-wide and rarely change — direct edit is faster.
+- Complete preview-card families use [`preview-cards.md`](preview-cards.md) and its
+  own card Blueprint gates.
+- Surgical single-widget edits use the caller's narrow contract (see
+  [Build Phase 2](build.md#phase-2---plan)). A global template is not exempt from
+  planning when the requested edit is non-trivial.
 - Schema-detective queries (the schema introspection flow (dispatch the `voxel-schema-detective` subagent — `references/subagents/voxel-schema-detective.md`)) — they're read-only introspection.

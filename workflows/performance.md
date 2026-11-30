@@ -1,12 +1,20 @@
 # Voxel / Elementor Performance Workflow
 
-Improve performance in a Voxel + Elementor Framework WordPress workspace using source-level fixes and browser/server verification. This workflow covers frontend runtime payload, generated Elementor assets, cache/purge ordering, backend query patterns, and Core Web Vitals loops.
+Own the reproducible measurement, attribution, and (when authorized) repair of a
+Voxel/EF runtime bottleneck: request time, Lighthouse/CWV, asset payload, layout work,
+cache behavior, or query cost. A broad read-only page/template review goes to
+[`audit.md`](audit.md); an incidental slow sample is a signal, not attribution.
+A wrong result follows its source owner. When attribution identifies a delta already
+owned by another route (for example an edge rule or template binding), pass that owner
+one authorized write and resume here from its receipt for the comparable rerun.
 
 ## Entry Criteria
 
 - Target site and URL/path are known.
 - The performance symptom is measurable: slow load, Lighthouse/CWV finding, asset bloat, query count/time, generated CSS/JS issue, map/embed delay, or stale cache behavior.
-- The task permits code/config/template changes.
+- Set the mode: `report-only` or `repair`. Run Phases 1–2 in either mode. In
+  `report-only`, proceed directly to the Phase 5 evidence/report gate: no source
+  edits, regeneration, cache purge/warm operations, or runtime configuration changes.
 
 ## Phase 1 — Baseline
 
@@ -14,7 +22,10 @@ Improve performance in a Voxel + Elementor Framework WordPress workspace using s
 
 1. Capture same-state request timing: status, TTFB, total time, HTML size, cache headers.
 2. Capture browser evidence when relevant: Lighthouse JSON, console/network resource inventory, LCP/CLS/TBT/main-thread breakdown, visual UX issue.
-3. Capture backend evidence when relevant: project perf command, query count/time, duplicate query groups, PHP time.
+3. Read existing backend telemetry through its discovered owner: query count/time,
+   duplicate query groups and PHP time in the same request/cache state. If telemetry
+   is unavailable, report query attribution unproven; report-only does not enable
+   tracing or mutate runtime config to obtain it.
 4. Record cache state (`x-litespeed-cache`, generated CSS presence, object-cache status) so before/after comparisons use the same state.
 
 **Exit:** Bottleneck has reproducible evidence and a baseline artifact or notes.
@@ -37,11 +48,13 @@ Improve performance in a Voxel + Elementor Framework WordPress workspace using s
 | Duplicate DB queries | attachment URL lookup, Voxel relation N+1 | request-local cache/batch priming/shared resolver |
 | Backend TTFB | slow queries, remote HTTP, autoload/options | backend profiling and plugin/source fix |
 
-**Exit:** One bottleneck class is selected for the next repair loop.
+**Exit:** Evidence identifies one bottleneck and its likely source per task, or
+names what cannot be attributed. An unresolved hypothesis can be reported but cannot
+open the repair gate.
 
 ## Phase 3 — Repair Durable Source
 
-**Entry:** Bottleneck class selected.
+**Entry:** Bottleneck class selected and its exact source delta is authorized for repair.
 
 1. Prefer shared plugin/framework fixes over page-specific edits.
 2. For generated assets, fix source/config and regenerate; do not hand-edit generated output except for temporary live recovery.
@@ -63,17 +76,27 @@ Improve performance in a Voxel + Elementor Framework WordPress workspace using s
 
 **Exit:** The page is served from the intended cache state and generated assets are valid.
 
-## Phase 5 — Verify Delta
+## Phase 5 — Verify and Report
 
-**Entry:** Fresh render state is available.
+**Entry:** Fresh render state is available after Phase 4, or report-only evidence exists
+from Phases 1–2.
 
-1. Re-run the exact baseline probes.
+**Report-only:** Reproduce comparable observations without changing cache or runtime
+configuration. Deliver URL/device/cache state, raw metrics, caller/resource evidence,
+confirmed attribution or unresolved hypotheses, and the proposed owner and acceptance
+check. Stop here; no applied fix or before/after improvement is claimed.
+
+**Repair:**
+
+1. Re-run the exact baseline probes after the authorized repair.
 2. Compare only same-state measurements; do not mix cache-hit and cache-miss numbers without labeling them.
 3. For frontend changes, verify browser console/network and visible behavior.
 4. For query fixes, verify duplicate query groups/caller stacks shrink or disappear.
 5. If canonical test suites are blocked by unrelated environment issues, create a temporary `verify-*` ad-hoc assertion and delete it after running. Report it as ad-hoc verification, not suite green.
 
-**Exit:** The performance change is validated, blocked with evidence, or queued for another focused loop.
+**Exit:** A report-only run has reproducible attribution (or explicit limits) and no
+mutations; a repair run has a same-state delta plus behavior proof, or a named failure
+or blocker. A score improvement alone does not prove unchanged behavior.
 
 ## High-Impact Patterns
 
@@ -89,7 +112,9 @@ Improve performance in a Voxel + Elementor Framework WordPress workspace using s
 
 ## Measurement Rules
 
-- Run multiple warm Lighthouse samples before trusting TBT/Style/Layout deltas on a loaded dev box.
+- Use multiple comparable Lighthouse samples before trusting TBT/Style/Layout deltas
+  on a loaded dev box. In report-only mode, observe the available cache states; do not
+  force a cold/warm state or enable profiling to get a missing measurement.
 - Cross-check headless results with real browser navigation timing when possible.
 - Do not debug PHP hooks against stale full-page cached HTML.
 - Do not compute the exact LCP image server-side from intrinsic size or render order; rendered viewport size is browser knowledge.

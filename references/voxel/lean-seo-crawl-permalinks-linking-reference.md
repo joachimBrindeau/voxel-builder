@@ -70,7 +70,7 @@ meta-box.php (admin): replaces pageparentdiv on post/page/public-queryable CPTs.
 `[breadcrumb]` + `lean_seo_breadcrumb_trail()` (shared with schema). Singular: get_post_ancestors chain (skip front). Archive/tax: URL-path via segment-wise get_page_by_path. Voxel-aware title/permalink. Memoized. Filter lean_seo_breadcrumb_class.
 
 ### CLI (includes/cli/permalinks.php) — WP_CLI only
-`wp lean-seo permalinks backfill|parent-backfill|verify` [--dry-run] [--post-type=] [--previous-default=]. backfill persists _lean_seo_uri for published managed posts; parent-backfill applies defaults (never overwrites manual); verify = coverage + collision report (GROUP BY meta_value HAVING n>1).
+See the [native command contracts](lean-seo-crawl-permalinks.md#wp-cli-surface--wp-lean-seo-permalinks-sub) and [backfill scope gate](lean-seo-crawl-permalinks.md#full-existing-record-parent-backfill). Only `parent-backfill` uses `--post-type` or `--previous-default`; URI `backfill` scans all managed published posts.
 
 ### Author↔profile (includes/voxel.php)
 `author_link` filter + template_redirect 301 collapse `/profile/<nicename>` onto linked profile CPT permalink (Constants::CPT_PROFILE). Prevents duplicate URLs vs parent-derived profile URL.

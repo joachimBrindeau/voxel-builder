@@ -6,9 +6,11 @@ all Voxel CPT field definitions, recursively including repeater subfields. Sourc
 
 ## Route boundary
 
-Run for field-definition UX metadata, recursive field constraints, or blueprint/live metadata
-convergence. Do not run for CPT creation/registration (`cpt-lifecycle.md`), runtime/template repair
-(`cpt-repair.md`), or stored record content (`curation.md`).
+Run only for descriptions, placeholders and supported bounds on existing fields. A new
+CPT uses [lifecycle](cpt-lifecycle.md); an existing CPT's missing field or registration
+uses [repair](cpt-repair.md). When provisioning a new field, include its metadata in
+that definition rather than scheduling a second write. Stored record values stay with
+their [record owner](README.md).
 
 Required reads:
 
@@ -19,10 +21,11 @@ Required reads:
 
 ## Hard stops
 
-Halt when site/CPT scope, source owner, rollback, recursive inventory, writer availability, or
-verification is unknown. Never raw-write `voxel:post_types`. Top-level fields use
-`voxel:field-schema`; repeater subfields use `voxel:settings set`. Unknown types, duplicate keys,
-unsafe tightening, partial candidate coverage, skipped dry-runs, or unexpected diffs block mutation.
+Halt when scope, source owner, rollback, recursive inventory, safe writer or
+verification is missing. [MCP-first discovery](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+precedes the [depth-specific journal contract](../references/voxel/field-metadata-operations.md#dry-run-and-apply)
+for `voxel:field-schema` and `voxel:settings set`. Unknown types, duplicate keys,
+unsafe tightening, partial coverage, skipped previews, or unexpected diffs block apply.
 
 ## Entry criteria
 

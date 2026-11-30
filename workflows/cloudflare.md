@@ -8,7 +8,9 @@ the hosting panel, or application code from this workflow.
 
 ## When To Use
 
-- Audit or harden the Cloudflare edge for a Voxel/Elementor site's zone.
+- Audit or harden the Cloudflare edge for a Voxel/Elementor site's zone. For an
+  audit-only request, take the dry-run path: inventory and report without edge writes.
+  Convergence requires authorization; a stale response alone does not grant it.
 - Reconcile the zone to the desired posture (min TLS, DNSSEC, CAA, cache-bypass
   for sitemaps/search, HSTS/security headers, performance toggles).
 - Verify the `a.<domain>` analytics-proxy Worker exposes only the tracker and
@@ -26,10 +28,10 @@ the hosting panel, or application code from this workflow.
 ## Entry Criteria
 
 1. The zone's apex domain is known (derive from the site home URL, strip `www.`).
-2. A Cloudflare API token with Zone read/edit + DNS edit is available from
-   `VOXEL_CLOUDFLARE_API_TOKEN` or the workspace `.env`. Never print, echo, log,
-   or persist the token; pass it only via an `Authorization: Bearer` header read
-   from the environment.
+2. A Cloudflare API token with Zone read and the requested surface's read scopes
+   is sufficient for audit-only. Load it from `VOXEL_CLOUDFLARE_API_TOKEN` or the
+   workspace secret store; pass it only in the `Authorization: Bearer` header
+   without printing, logging or persisting it.
 3. The account id is available but the zone id is discovered via the API by name.
 
 ## Phase 0 — Resolve Zone And Token Scope
@@ -59,9 +61,10 @@ disclosed.
 3. Probe edge behavior read-only over HTTPS: apex/www redirects, `robots.txt`,
    `sitemap*.xml` (status + `cf-cache-status` + origin `Cache-Control`), a search
    URL, `wp-login.php`/`wp-admin`, and homepage with a logged-in cookie.
-4. Pin `a.<domain>` and probe `/a.js`, `/api/send`, and admin paths
-   (`/`, `/login`, `/dashboard`, `/api/*`) plus non-idempotent methods to measure
-   Worker exposure. Confirm the upstream analytics host.
+4. Pin `a.<domain>` and read its Worker route/method rules and upstream target.
+   Use non-mutating edge probes (for example `/a.js`) in audit-only mode. Mark
+   event ingestion or other non-idempotent behavior unverified without a
+   separately approved test fixture.
 5. Detect origin exposure: for the proxied apex A record, probe the origin IP
    directly with a spoofed Host; a non-Cloudflare `server` banner answering the
    site host is a WAF/cache-bypass finding.
@@ -101,7 +104,9 @@ with an exact target expression or setting.
 
 ## Phase 3 — Capture Rollback
 
-**Entry:** Finding set exists and at least one fixable change is planned.
+**Entry:** Convergence is authorized, a fixable change is planned, and the token
+has the minimum edit scopes for those exact changes. Audit-only runs go from
+Phase 2 to Phase 5; report surfaces without edit scope rather than applying.
 
 1. Before any mutation, record the current value of every setting to be changed,
    the full JSON of any ruleset to be edited, and the existing DNS record set.
@@ -115,7 +120,7 @@ and non-destructive by construction.
 
 ## Phase 4 — Converge Safe Fixes
 
-**Entry:** Rollback evidence exists.
+**Entry:** Rollback evidence exists and edge convergence is authorized; audit-only skips here.
 
 1. Apply only `fixable` findings. Skip `manual` and `risky` findings; list them
    for operator approval with the exact command/expression to apply later.
@@ -125,18 +130,20 @@ and non-destructive by construction.
    preserved-plus-inserted rule array.
 3. Reuse existing rules where a security-header or redirect rule already provides
    the desired effect; do not create duplicate or conflicting rules.
-4. Support a dry-run mode that reports the same plan without writing, and only
-   apply `risky` fixes when the operator explicitly authorizes them.
+4. Keep manual and risky items staged here. An explicitly authorized follow-up
+   uses its owning procedure with its own rollback and control checks.
 
 **Exit:** Every safe fix is applied idempotently; manual/risky items are staged
 with exact remediation and never auto-applied without authorization.
 
 ## Phase 5 — Verify And Report
 
-**Entry:** Convergence pass has run (or dry-run completed).
+**Entry:** Convergence pass has run, or the read-only gap report/dry-run is complete.
 
-1. Read back each changed setting/record and confirm it equals the desired value.
-2. Re-run the edge probes: sitemap/search now `DYNAMIC`, homepage still cacheable,
+1. In audit-only mode, compare observed API settings and edge responses with the
+   requested posture. Report mismatches and unavailable probes, not convergence.
+2. After authorized writes, read each changed setting/record back and re-run the
+   relevant edge probes: sitemap/search `DYNAMIC`, homepage still cacheable,
    apex/www redirects intact, `robots.txt` reachable, Googlebot/Bingbot not
    challenged, TLS negotiates ≥1.2.
 3. Report confirmed findings vs unavailable/permission-limited checks separately,
@@ -144,8 +151,9 @@ with exact remediation and never auto-applied without authorization.
    DS record if DNSSEC was enabled.
 4. If the token was exposed in any transcript, remind the operator to rotate it.
 
-**Exit:** All applied changes are read-back-verified at the API and edge; staged
-items and any credential-rotation reminder are reported.
+**Exit:** The audit has an evidence-backed gap report and made no writes, or all
+applied changes are read-back-verified at the API and edge. Report staged items,
+unavailable checks, and any credential-rotation reminder.
 
 ## Desired-Posture Notes
 

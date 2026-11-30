@@ -21,6 +21,7 @@ import re
 import os
 import shutil
 import sys
+from collections import Counter
 from itertools import chain
 from pathlib import Path
 
@@ -83,11 +84,12 @@ registered = {entry["command"] for entry in entries if isinstance(entry, dict) a
 if not registered:
     print(f"FAIL wpdev coverage: no commands found in {WPDEV_MANIFEST}")
     sys.exit(1)
-# Namespace parents (`wpdev audit`) are real, runnable commands but appear only
-# as the prefix of their leaves, never as a key of their own. They count as
-# registered for the ghost checks, but only manifest leaves need a coverage row.
+# The CLI derives namespace help commands from leaf keys. They are valid
+# invocations, but only manifest leaves require a coverage row.
 leaves = set(registered)
-registered.update({cmd.split(':', 1)[0] for cmd in list(registered) if ':' in cmd})
+for cmd in leaves:
+    parts = cmd.split(":")
+    registered.update(":".join(parts[:i]) for i in range(1, len(parts)))
 
 in_scope = sorted(
     cmd
@@ -95,8 +97,6 @@ in_scope = sorted(
     if cmd not in OUT_OF_SCOPE
     and (cmd in BARE or any(cmd == p.rstrip(":") or cmd.startswith(p) for p in PREFIXES))
 )
-
-missing = [cmd for cmd in in_scope if f"`{cmd}`" not in coverage and f"`{cmd} " not in coverage]
 
 # Commands explicitly claimed absent must not exist.
 absent_section = coverage.split("Verbs verified absent from the CLI", 1)[-1]
@@ -119,10 +119,17 @@ ghosts: dict[str, list[str]] = {}
 # see: a row reads as a command's definitive entry, so a retired verb left there
 # outlives its command with nothing to contradict it.
 table = coverage.split("Verbs verified absent from the CLI", 1)[0]
+rows: Counter[str] = Counter()
 for lineno, line in enumerate(table.splitlines(), 1):
     m = re.match(r"\| `([a-z][a-z0-9:_-]*)` \|", line)
-    if m and m.group(1) not in registered:
-        ghosts.setdefault(m.group(1), []).append(f"{COVERAGE.relative_to(SKILL_ROOT)}:{lineno} (coverage table row)")
+    if not m:
+        continue
+    cmd = m.group(1)
+    rows[cmd] += 1
+    if cmd not in registered:
+        ghosts.setdefault(cmd, []).append(f"{COVERAGE.relative_to(SKILL_ROOT)}:{lineno} (coverage table row)")
+missing = sorted(set(in_scope) - rows.keys())
+duplicates = sorted(cmd for cmd, count in rows.items() if count > 1)
 
 for doc in sorted(chain(SKILL_ROOT.glob("references/**/*.md"), SKILL_ROOT.glob("workflows/**/*.md"))):
     if "icons" in doc.parts:
@@ -135,10 +142,14 @@ for doc in sorted(chain(SKILL_ROOT.glob("references/**/*.md"), SKILL_ROOT.glob("
                 continue
             ghosts.setdefault(cmd, []).append(f"{doc.relative_to(SKILL_ROOT)}:{lineno}")
 
-if missing or now_present or ghosts:
+if missing or duplicates or now_present or ghosts:
     if missing:
         print("Missing wpdev-coverage.md row(s):")
         for cmd in missing:
+            print(f"  - {cmd}")
+    if duplicates:
+        print("Duplicate wpdev-coverage.md row(s):")
+        for cmd in duplicates:
             print(f"  - {cmd}")
     if now_present:
         print("Claimed-absent command(s) now present in CLI:")
@@ -151,6 +162,6 @@ if missing or now_present or ghosts:
     sys.exit(1)
 
 print(
-    f"  PASS  wpdev coverage rows match live registry "
-    f"({len(in_scope)} in-scope commands; {len(registered)} registered, no documented ghosts)"
+    f"  PASS  wpdev coverage rows match command manifest "
+    f"({len(in_scope)} in-scope commands; {len(leaves)} registered leaves, no documented ghosts)"
 )

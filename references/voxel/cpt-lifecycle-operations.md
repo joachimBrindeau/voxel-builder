@@ -40,9 +40,9 @@ wpdev voxel:field-schema <site> --cpts=<cpt> --key=ui-admin \
 
 | Symptom | Root cause | Fix |
 |---------|------------|-----|
-| `Unknown column '_keywords' in 'field list'` on `wp_insert_post` (or any post save) | Index table column set is stale — blueprint added a filter source after the table was first created, a plain reindex (without `--recreate`) did not regenerate columns | Run `wpdev rebuild <site> --only reindex --recreate` (rebuilds the column set before reindexing), or recreate manually with `\Voxel\Post_Type::get('<key>')->index_table->recreate();` then re-index. This is Phase 2 step 5 and Phase 5 step 1 — re-run them. |
-| `Call to undefined method Voxel\Post_Types\Index_Table::delete()` | `delete()` is not part of the API | Use `drop()` (DROP TABLE only) or `recreate()` (DROP + CREATE). See [`command-surface.md`](../core/command-surface.md) §"Voxel Index_Table — PHP API". |
-| Reindex reports `0 posts indexed` and a later insert still crashes | The CPT was empty at reindex time, so the table was never touched; `create()` is `IF NOT EXISTS` so a stale table from a prior blueprint shape stays as-is | Always run `wpdev rebuild <site> --only reindex --recreate` on an empty/changed CPT — `--recreate` drops and rebuilds the column set even when there are 0 posts to index, per Phase 2 step 5 |
+| `Unknown column '_keywords' in 'field list'` on save | Row reindex did not regenerate columns after a filter schema change | Require the discovered index recreation owner for the approved scope, then reindex and verify the column set. |
+| `Call to undefined method Voxel\Post_Types\Index_Table::delete()` | `delete()` is not part of the API | Trace the [native index API](../core/command-surface.md#voxel-index_table--php-api) for the typed owner; PHP methods are not a manual fallback. |
+| Reindex reports `0 posts indexed` and a later insert still crashes | An empty CPT can retain a stale column set | Verify columns even on an empty CPT. A site-wide recreation is not a substitute for an approved one-CPT operation. |
 
 ### Files modified per CPT creation
 
@@ -54,9 +54,11 @@ wpdev voxel:field-schema <site> --cpts=<cpt> --key=ui-admin \
 
 ## Revisions accumulate during the lifecycle
 
-Two distinct revision streams accrue while building or modifying a CPT — both deserve a periodic prune:
+Two distinct revision streams accrue while building or modifying a CPT:
 
-- **WP post revisions** on the 4 Elementor templates created in Phase 1 (single, card, archive, form). Every editor save creates a `revision` post with its own `_elementor_data` clone. After heavy template editing: `wpdev elementor:revisions:prune <site> --post <template_id> --dry` to count, then drop `--dry` to snapshot+delete.
-- **Voxel admin-config revisions** at `voxel:post-type-<key>:revisions` (a wp_options row). Snapshots the CPT's full Voxel config every time fields/filters/search change in admin or via `TemplateImporter::apply()`. Voxel never auto-prunes these. Inspect: `wpdev wp <site> option get 'voxel:post-type-<key>:revisions' --format=json --skip-plugins | jq 'length'`. To drop: `wpdev wp <site> option delete 'voxel:post-type-<key>:revisions' --skip-plugins` (the option is regenerated on the next admin save).
+- **WP post revisions** can retain `_elementor_data` clones for the four template roles.
+- **Voxel admin-config revisions** are full CPT snapshots stored under
+  `voxel:post-type-<key>:revisions`, separate from WordPress revisions.
 
-Surface both counts to the user when finishing CPT lifecycle work and offer the prune commands. See [`template-resolution.md`](./template-resolution.md) §Revisions.
+See [revision ownership](template-resolution.md#revisions--two-distinct-systems)
+for read-only inventory and the separate retention route.

@@ -80,7 +80,8 @@ GROUP BY tt.taxonomy;
 - Elementor live data includes `_elementor_data`, `_elementor_page_settings`, kits,
   `elementor_library`, generated CSS, revisions/autosaves, EF `_ef_has_ef_widget`, tokens,
   fonts, submissions, and Voxel template assignments.
-- `wpdev elementor:revisions:prune` owns revision retention. Generated assets follow
+- [Revision retention](../core/command-surface.md#revisions) is separately approved;
+  preserve current autosaves and required revision depth. Generated assets follow
   source cleanup, then CSS/rebuild and HTTP MIME verification.
 - Media audit must parse serialized/JSON references across postmeta, options, usermeta,
   Voxel fields, Elementor trees, CSS, and custom tables before attachment deletion.

@@ -1,7 +1,7 @@
 # Content Generation Workflow
 
 Generate reader-facing / SERP-facing field content for one or many Voxel CPT
-records — `definition`, `h1`, `hook`, `post_excerpt`, `sources`, `faq`,
+records — `definition`, `h1`, `hook`, `post_excerpt`, `sources`,
 or a body/`description` field — from source evidence, authored to the **field-scoped
 spec** and applied through the sanctioned gated write path. This workflow produces
 content values; it never invents schema and never writes raw meta/SQL.
@@ -10,15 +10,19 @@ content values; it never invents schema and never writes raw meta/SQL.
 
 - A CPT single's field is empty, thin, or off-spec across one or many records
   (e.g. glossary `definition`/`hook`/`excerpt`/`sources` backfill).
-- The user asks to write, backfill, regenerate, or improve field content and to
-  apply it to the site.
-- Bulk generation is needed and must stay per-record verifiable.
+- The user asks for new or improved field copy. Choose candidate-only or apply at
+  intake; bulk work stays per-record verifiable in either mode.
 
 ## When NOT to Use
 
-- Reviewing/auditing existing content without regenerating it - use
-  [`content-review.md`](content-review.md).
-- Elementor `_elementor_data` widget/layout content - use [`build.md`](build.md).
+- Standalone visible FAQ rows, even a bulk apply: use [`faq-authoring.md`](faq-authoring.md).
+  For body plus separately requested FAQ, author the body first, then give FAQ the
+  approved body and current rows; assign each field once. A standalone summary block
+  goes to [key takeaways](key-takeaways.md). Full Organization profiles, imported
+  Video completion and geo-children keep all their editorial lanes with their owner.
+- Quality report only: use [`content-review.md`](content-review.md). To apply already
+  approved exact values without authoring, use [`curation.md`](curation.md).
+- Static Elementor body: resolve the owning tree and hand off the approved copy/delta to [its workflow](README.md#resolve-ownership). Resume the separately requested FAQ or schema work from the accepted body and stored FAQ rows, not guessed record fields.
 - Schema-only / meta-resolver config with no copy authored - use
   [`settings.md`](settings.md).
 - Entity-equivalence research or `sameAs` population - use
@@ -40,15 +44,14 @@ If the field set or record scope is ambiguous, ask one focused question before P
 
 **Actions:**
 
-1. Read the field-scoped authoring reference for every target field from the
-   routing table below. That reference owns the spec (length band, structure,
-   grammatical form, schema mapping); do not re-derive it.
-2. Resolve each field's write owner via `wpdev voxel:fields`. `voxel:set-field`
-   writes Voxel fields/meta and routes Voxel `title` → `post_title` and
-   `description` → `post_content`; it also accepts explicit core keys
-   `post_title`/`post_content`/`post_excerpt`. `voxel:data` exposes those core
-   values under `core`. Keep `wpdev wp <site> post update` only as fallback or
-   explicit-core-key path. Record repeater subfield shapes and `maxlength`.
+1. Read each target's field-scoped standard from the table below. If a required
+   definition is absent, stop that field and hand off its approved definition to
+   [CPT repair](cpt-repair.md). Resume from live definition read-back and re-read
+   existing values before counting gaps (stored metadata may become visible again).
+   Apply neither definition nor public binding under a record-only approval.
+2. Resolve each field's native owner and actual core/field mapping through
+   [Content writes](../references/core/command-surface.md#content-writes).
+   Record repeater subfield shapes and `maxlength`.
    For a definitional CPT, also load and enforce the identity contract from
    `seo-defined-terms.md`: exact-term `post_title`, slugified-term `post_name`, and
    individually LLM-authored term-first `h1` (maximum 70 characters).
@@ -63,12 +66,12 @@ If the field set or record scope is ambiguous, ask one focused question before P
 4. Build per-record source packet (`/tmp/gen-<cpt>-<id>.json`) from resolved evidence; capture
    existing values with `wpdev voxel:data --id=<id>` as rollback evidence.
 
-**Field → scoped reference routing:**
+### Field standards (also used by content review)
 
 | Target field | Field-scoped reference |
 |---|---|
 | `definition` (answer block) + `h1` + `hook` + `sources` on a definitional CPT | [`../references/voxel/seo-defined-terms.md`](../references/voxel/seo-defined-terms.md) |
-| `faq` repeater | [`../references/voxel/faq-authoring.md`](../references/voxel/faq-authoring.md) |
+| `faq` repeater (standard for review or an embedded authoring lane; standalone FAQ routes separately) | [`../references/voxel/faq-authoring.md`](../references/voxel/faq-authoring.md) |
 | `post_excerpt` / meta-description field (incl. `hook` used as meta) | [`../references/voxel/lean-seo-excerpt-meta-descriptions.md`](../references/voxel/lean-seo-excerpt-meta-descriptions.md) |
 | any reader/SERP copy (methodology + gates) | [`../references/voxel/claude-seo-authoring.md`](../references/voxel/claude-seo-authoring.md) |
 | bulk mechanics (9router concurrent generate + validate-retry) | [`../references/voxel/lean-seo-ninerouter-concurrent-generation.md`](../references/voxel/lean-seo-ninerouter-concurrent-generation.md) |
@@ -105,9 +108,8 @@ prose rules, source/citation rule, forbidden transforms).
 2. Dispatch the [`../references/subagents/voxel-content-author.md`](../references/subagents/voxel-content-author.md)
    brief (build mode) for each batch, passing the source packet, the per-field
    acceptance spec, allowed research (e.g. a verifiable Wikipedia/Wikidata fetch
-   for `sources`), and the return schema. If no subagent runtime exists, run the
-   same brief inline per the concurrent-generation mechanics reference, recording
-   `subagent-runtime-unavailable`.
+   for `sources`), and the return schema. Use the dispatch contract’s inline fallback
+   if needed, retaining the concurrent-generation mechanics for authoring.
 3. Require one envelope per record+field: `value`, `evidence`, `word_count`/`char_count`,
    `sources` (verified only), `confidence` (`supported` / `needs-source` / `reject`).
    A subagent never writes to WordPress.
@@ -132,51 +134,28 @@ prose rules, source/citation rule, forbidden transforms).
 3. Confirm unrelated fields are untouched in the candidate set (the author only
    returned the targeted fields).
 
-**Exit:** every candidate is `supported`, on-spec, and safe to apply.
+**Exit:** Every accepted candidate is `supported` and on-spec; blocked fields retain
+reason and evidence. Candidate-only runs deliver these values, field keys, verdicts
+and packet fingerprints here. Do not enter apply or claim live verification.
 
 ## Phase 4 - Apply Through the Gated Write Path
 
-**Entry:** Phase 3 passed.
+**Entry:** Phase 3 passed for the approved candidates and the exact record delta is authorized.
 
 **Actions:**
 
-1. **Preferred: manifest-driven batch via `wpdev voxel:apply-content`** for many
-   candidate records. Build a JSON manifest — one row per record: `id`, the
-   record's current `expectedBeforeSha256` (from a `preflight`/`read` pass, so a
-   concurrent edit aborts the apply), `post_excerpt`, and `fields` (Voxel field/meta
-   keys plus the `title`/`description` aliases the command routes to
-   `post_title`/`post_content`). Dry-run first (omit `--yes`) to preflight every
-   row's SHA and surface mismatches before any write; only then re-run with `--yes`
-   and a `--rollback <path>` bundle. The command captures pre-write originals into
-   the rollback file, applies, and on ANY row failure auto-restores every row from
-   that bundle — inspect `Unrecovered IDs` in the failure output if restore itself
-   fails partially. Candidate hashes are computed from Voxel's canonical sanitized
-   values, including repeater rows where empty optional subfields and unchecked
-   switchers are omitted on storage; do not pre-normalize those rows with a parallel
-   serializer. It performs its own per-record read-back and reindex internally
-   and needs exactly one purge after (`wpdev rebuild <site> --only purge`) covering
-   the whole batch, not a per-row purge cascade:
-   ```bash
-   wpdev voxel:apply-content <site> --manifest /tmp/manifest.json --rollback /tmp/rollback.json           # dry run
-   wpdev voxel:apply-content <site> --manifest /tmp/manifest.json --rollback /tmp/rollback.json --yes      # apply
-   ```
-2. **Single-field path: `wpdev voxel:set-field`.** For a one-off record/field write,
-   `voxel:set-field` remains the direct path — it writes Voxel fields/meta and routes
-   the `title`/`description` aliases to `post_title`/`post_content` itself (no
-   silent no-op, no separate `post update` call needed for aliases). Use
-   `wpdev wp <site> post update` only as fallback, or when writing an explicit core
-   key (`post_title`/`post_content`/`post_excerpt`) outside the alias path. Never
-   `wp eval`/`update_post_meta`/SQL for entity data (core rule 9).
-3. Enforce the per-record gate: `wpdev voxel:data --id=<id>` before/after proves the
-   targeted key changed to the generated value and unrelated keys are byte-identical;
-   skip rows already equal; report `APPLIED/ALREADY/FAILED`. (`voxel:apply-content`
-   does this internally per row; for `voxel:set-field` calls, capture it yourself.)
-4. Reindex mutated records (`voxel:apply-content` reindexes per row automatically;
-   `voxel:set-field` reindexes by default), then run ONE cache purge at the end
-   (`wpdev rebuild <site> --only purge`), not a per-row purge cascade.
+1. Use [Content writes](../references/core/command-surface.md#content-writes) for
+   discovery, batch preflight, write-time guards and recovery. If an approved CLI
+   exception uses a manifest, preserve out-of-scope excerpt and use the owner's
+   canonical sanitized values (empty optional repeater cells may be omitted).
+2. Compare each applied record with the approved delta and retained values. Skip
+   proven no-ops; report `APPLIED/ALREADY/FAILED/BLOCKED`. Reconcile ambiguous or
+   unrecovered rows before retrying; a manifest is not an atomic transaction.
+3. Verify affected record indexes; purge the authorized cache scope once after
+   reconciling the batch rather than purging per row.
 
-**Exit:** every applied record passed the before/after gate; failures are listed
-for re-run (the apply is idempotent).
+**Exit:** Every applied record passed the exact readback and derived-state gates;
+failed or blocked rows retain their evidence and recovery status.
 
 ## Phase 5 - Verify
 

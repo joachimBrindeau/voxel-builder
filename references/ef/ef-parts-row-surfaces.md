@@ -59,7 +59,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 
 ### Row surface `content-block-row` — Content block row
 
-99 cells.
+108 cells.
 
 | Cell | Type / enum | Default | Brief |
 |---|---|---|---|
@@ -83,11 +83,12 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `disabled` | `boolean` (direct vx) | `false` | Disable this action without removing its configuration |
 | `expand` | `boolean` (direct vx) | `true` | Expand this button to fill the available width |
 | `field_enabled` | `boolean` (direct vx) | `false` | Show a field label alongside the value |
+| `filter_require_login` | `boolean` (direct vx) | `false` | Show all filter controls to guests, but require login before applying filters or sorting results |
 | `filters` | repeater `ef-filter-item-rows` (nested vx leaves) | `[]` | Ordered visitor filters applied to the selected results loop |
 | `hide_details` | `boolean` (direct vx) | `false` | Hide event details |
 | `icon` | `string` (direct vx) | `''` | Icon shown on the button |
 | `inline` | `boolean` (direct vx) | `false` | Run the members together on one line, wrapping at the card edge, instead of one member per line |
-| `kind` | enum: `text` \| `media` \| `spacer` \| `group` \| `menu` \| `accordion` \| `filter` \| `search` \| `calendar` \| `toc` \| `reviews` \| `select` \| `comparison` \| `custom_code` \| `auth` (direct vx) | `text` | Choose what this content block shows |
+| `kind` | enum: `text` \| `media` \| `spacer` \| `group` \| `menu` \| `accordion` \| `filter` \| `search` \| `calendar` \| `toc` \| `reviews` \| `select` \| `comparison` \| `table` \| `custom_code` \| `auth` (direct vx) | `text` | Choose what this content block shows |
 | `label` | `richtext` (direct vx) | `''` | Human-facing title for accordion, table-of-contents, and filter sort controls |
 | `label_media_avatar_enabled` | `boolean` (direct vx) | `false` | Render the image as an avatar |
 | `label_media_caption` | `richtext` (direct vx) | `''` | Preserved authored label media caption |
@@ -123,7 +124,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `media_map_pins` | repeater `ef-map-pin-rows` (nested vx leaves) | `[]` | Add pins to the map |
 | `media_map_zoom` | `string` (direct vx) | `14` | Starting map zoom level |
 | `media_overlay_enabled` | `boolean` (direct vx) | `false` | Apply the image overlay treatment |
-| `media_position` | enum: `inline` \| `top-edge` \| `auto-main` \| `right-main` \| `top-main` (responsive, nested vx leaves) | `inline` | Choose where this media appears |
+| `media_position` | enum: `inline` \| `top-edge` \| `auto-main` \| `right-main` \| `top-main` \| `background` (responsive, nested vx leaves) | `inline` | Choose where this media appears |
 | `media_type` | enum: `''` \| `image` \| `video` \| `icon` \| `map` (direct vx) | `''` | Choose what kind of media to show |
 | `media_video_loading` | enum: `native` \| `facade` (direct vx) | `native` | Keep the initial player on video watch pages |
 | `media_video_url` | `source` (nested vx leaves) | `''` | Video link or file |
@@ -149,9 +150,17 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `search_sources` | repeater `ef-search-source-rows` (nested vx leaves) | `[]` | Ordered explicit public search allowlist, up to 8 sources |
 | `social_label` | `string` (direct vx) | `''` | Optional divider label between the provider buttons and the email form |
 | `sorts` | repeater `ef-sort-item-rows` (nested vx leaves) | `[]` | Manifest-authorized orderings for the selected results loop |
+| `source_format` | enum: `rich_text` \| `html` \| `plain` (direct vx) | `rich_text` | Interpret rich-text content as HTML with shortcodes, sanitized HTML without shortcodes, or literal text |
 | `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
 | `submit_label` | `string` (direct vx) | `''` | Optional submit button label override |
 | `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
+| `table_caption` | `string` (direct vx) | `''` | Caption |
+| `table_columns` | repeater `ef-table-column-rows` (nested vx leaves) | `[]` | Columns |
+| `table_description` | `string` (direct vx) | `''` | Description |
+| `table_empty_value` | `string` (direct vx) | `''` | Empty value |
+| `table_no_results` | `string` (direct vx) | `No results found.` | No results |
+| `table_row_heading` | `string` (dynamic disabled) | `''` | Optional single row-heading column |
+| `table_rows` | repeater `ef-table-body-rows` (nested vx leaves) | `[]` | Rows |
 | `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `h3` | Semantic tag for plain Text content rows, or rich-text mode |
 | `target` | `string` (dynamic disabled) | `''` | Comma-separated canonical Elementor element IDs of the compatible EF loops this filter updates |
 | `theme` | enum: `light` \| `dark` \| `auto` (direct vx) | `light` | Light, dark, or automatic theme |
@@ -297,6 +306,92 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 |---|---|---|---|
 | `label` | `string` (direct vx) | `''` | Visitor-facing label for this ordering option |
 | `ordering` | `ordering` (nested vx leaves) | — | Indexed ordering source and direction |
+
+### Row surface `table-body-row` — Row
+
+1 cells.
+
+| Cell | Type / enum | Default | Brief |
+|---|---|---|---|
+| `cells` | repeater `ef-table-cell-rows` (nested vx leaves) | `[]` | Cells |
+
+### Row surface `table-cell-row` — Table cell
+
+53 cells.
+
+| Cell | Type / enum | Default | Brief |
+|---|---|---|---|
+| `action_enabled` | `boolean` (direct vx) | `false` | Enable an action for this text row |
+| `action_payload` | `action_payload` (nested vx leaves) | — | Fields for the selected action type |
+| `appearance` | enum: `plain` \| `pill` \| `button` (direct vx) | `plain` | Choose the canonical Text content-row presentation |
+| `column` | `string` (dynamic disabled) | `''` | Durable column reference |
+| `description` | `string` (direct vx) | `''` | Supporting subtitle rendered after the primary value, independent of the field label |
+| `disabled` | `boolean` (direct vx) | `false` | Disable this action without removing its configuration |
+| `expand` | `boolean` (direct vx) | `true` | Expand the button to fill the cell |
+| `field_enabled` | `boolean` (direct vx) | `false` | Show a field label alongside the value |
+| `icon` | `string` (direct vx) | `''` | Icon cell — data only |
+| `label_media_avatar_enabled` | `boolean` (direct vx) | `false` | Render the image as an avatar |
+| `label_media_caption` | `richtext` (direct vx) | `''` | Preserved authored label media caption |
+| `label_media_contain_enabled` | `boolean` (direct vx) | `false` | Fit the whole image inside its frame instead of cropping it |
+| `label_media_icon` | `string` (direct vx) | `''` | Choose an icon |
+| `label_media_image` | `image` (nested vx leaves) | `[]` | Image attachment displayed when this media slot uses the Image type |
+| `label_media_image_alt` | `string` (direct vx) | `''` | Describe the image for screen readers |
+| `label_media_image_alt_mode` | enum: `inherit` \| `custom` \| `decorative` (direct vx) | `inherit` | Choose whether alt text comes from the attachment, a custom value, or is intentionally empty for a decorative image |
+| `label_media_image_loading` | enum: `auto` \| `lazy` \| `eager` (direct vx) | `auto` | Choose when the image loads |
+| `label_media_lightbox_enabled` | `boolean` (direct vx) | `false` | Open the image in a lightbox |
+| `label_media_map_pins` | repeater `ef-map-pin-rows` (nested vx leaves) | `[]` | Add pins to the map |
+| `label_media_map_zoom` | `string` (direct vx) | `14` | Starting map zoom level |
+| `label_media_overlay_enabled` | `boolean` (direct vx) | `false` | Apply the image overlay treatment |
+| `label_media_type` | enum: `''` \| `image` \| `video` \| `icon` \| `map` (direct vx) | `''` | Choose what kind of media to show |
+| `label_media_video_loading` | enum: `native` \| `facade` (direct vx) | `native` | Keep the initial player on video watch pages |
+| `label_media_video_url` | `source` (nested vx leaves) | `''` | Video link or file |
+| `label_text` | `string` (direct vx) | `''` | Field label text, independent of the value subtitle |
+| `links` | `string` (direct vx) | `''` | Optional comma-separated destinations paired by position with pill values |
+| `media_avatar_enabled` | `boolean` (direct vx) | `false` | Render the image as an avatar |
+| `media_caption` | `richtext` (direct vx) | `''` | Optional media caption |
+| `media_contain_enabled` | `boolean` (direct vx) | `false` | Fit the whole image inside its frame instead of cropping it |
+| `media_enabled` | `boolean` (direct vx) | `false` | Show inline media with this text row |
+| `media_icon` | `string` (direct vx) | `''` | Choose an icon |
+| `media_image` | `image` (nested vx leaves) | `[]` | Image attachment displayed when this media slot uses the Image type |
+| `media_image_alt` | `string` (direct vx) | `''` | Describe the image for screen readers |
+| `media_image_alt_mode` | enum: `inherit` \| `custom` \| `decorative` (direct vx) | `inherit` | Choose whether alt text comes from the attachment, a custom value, or is intentionally empty for a decorative image |
+| `media_image_loading` | enum: `auto` \| `lazy` \| `eager` (direct vx) | `auto` | Choose when the image loads |
+| `media_lightbox_enabled` | `boolean` (direct vx) | `false` | Open the image in a lightbox |
+| `media_map_pins` | repeater `ef-map-pin-rows` (nested vx leaves) | `[]` | Add pins to the map |
+| `media_map_zoom` | `string` (direct vx) | `14` | Starting map zoom level |
+| `media_overlay_enabled` | `boolean` (direct vx) | `false` | Apply the image overlay treatment |
+| `media_type` | enum: `''` \| `image` \| `video` \| `icon` \| `map` (direct vx) | `''` | Choose what kind of media to show |
+| `media_video_loading` | enum: `native` \| `facade` (direct vx) | `native` | Keep the initial player on video watch pages |
+| `media_video_url` | `source` (nested vx leaves) | `''` | Video link or file |
+| `numbering_enabled` | `boolean` (direct vx) | `false` | Number the items in rich text |
+| `require_login` | `boolean` (direct vx) | `false` | Require authentication before this action can resolve or execute |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
+| `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tooltip` | `string` (direct vx) | `''` | Plain-text explanation shown on hover and keyboard focus, with or without an action |
+| `tooltip_disabled` | `string` (direct vx) | `''` | Tooltip shown when this action is disabled |
+| `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
+| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
+| `value` | `richtext` (direct vx) | `''` | Primary Text content-row value |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Shared pill or button colors |
+
+### Row surface `table-column-row` — Column
+
+11 cells.
+
+| Cell | Type / enum | Default | Brief |
+|---|---|---|---|
+| `appearance` | enum: `plain` \| `pill` \| `button` (direct vx) | `plain` | Choose the canonical Text content-row presentation |
+| `expand` | `boolean` (direct vx) | `true` | Expand the button to fill the cell |
+| `field_enabled` | `boolean` (direct vx) | `false` | Show a field label alongside the value |
+| `label` | `string` (dynamic disabled) | `''` | Column heading |
+| `media_enabled` | `boolean` (direct vx) | `false` | Show inline media with this text row |
+| `numbering_enabled` | `boolean` (direct vx) | `false` | Number the items in rich text |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
+| `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Shared pill or button colors |
 
 <!-- AUTO-GENERATED:ef-parts END -->
 

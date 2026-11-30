@@ -83,18 +83,12 @@ Templates must stay valid as the EF V4 schema evolves (codegen churn). The migra
 
 > ⚠️ The drift signal is the **`elementor:lint` validator**, **never** `elementor:normalize`. `elementor:normalize` does fixed structural healing only (base props, responsive envelopes, null-prop drop) and does **not** reconcile per-prop against the schema — it silently misses renamed props, schema-removed props, and new required nested cells. So a normalize diff/no-op is **not** a valid drift check.
 
-**Refresh** a flagged template through the same path live posts use:
-
-```bash
-# 1. structural survivability pass (NOT the drift gate — healing only)
-./wpdev elementor:normalize <template.json> <template.json>
-# 2. import the tree into a temp post with --save → runs the versioned EF_Migrator steps + $doc->save()
-./wpdev elementor:import <site> <postId> --save
-# 3. export the migrated tree back over template.json
-./wpdev elementor:export <site> <postId>   # locate the newest backups/elementor/<site>/<postId>-<ts>.json → back to template.json
-```
-
-Order: **normalize → `elementor:import <site> <postId> --save` → re-`elementor:export`.** Re-run the `elementor:lint` gate afterward; it must be green. Bump the plugin version and add a CHANGELOG entry when templates are refreshed.
+**Refresh** a flagged template on an explicitly authorized disposable fixture.
+Normalize a local candidate for structural survivability, then follow the
+[document save contract](../references/core/command-surface.md#write--verify)
+for the native migration/save round trip. Export the fixture's verified stored
+tree to the template file; rerun the template lint gate. Bump the plugin version
+and add a CHANGELOG entry when templates are refreshed.
 
 ## Empty slots
 

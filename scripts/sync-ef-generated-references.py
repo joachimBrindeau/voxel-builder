@@ -50,6 +50,13 @@ def sync_marker(source: Path, target: Path, marker: str, check: bool) -> bool:
     source_text = source.read_text()
     target_text = target.read_text()
     desired = generated_block(source_text, marker, source)
+    if marker == "ef-parts-index":
+        # The upstream link is relative to the WordPress docs tree. Rebase it
+        # to the skill's schema ownership section in both sync and check mode.
+        desired = desired.replace(
+            "[architecture](../ARCHITECTURE.md)",
+            "[EF schema ownership](ef-authoring-ssot.md#schema-ownership)",
+        )
     pattern = marker_pattern(marker)
     match = pattern.search(target_text)
     if not match:
@@ -69,7 +76,7 @@ def main() -> int:
 
     wpdev_root = resolve_wpdev_root(args.wpdev_root)
     source_schema = wpdev_root / "cli/src/generated/widget-schemas.json"
-    source_refs = wpdev_root / "plugins/custom/elementor-framework/docs/reference"
+    source_refs = wpdev_root / "docs/plugins/elementor-framework/reference"
     if not source_refs.is_dir():
         raise SystemExit(f"generated EF reference directory not found: {source_refs}")
 

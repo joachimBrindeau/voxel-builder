@@ -3,7 +3,9 @@
 
 For the action footer on `ef-card` (call, email, get_directions, show_post_on_map, etc.) see [`actions.md`](./actions.md). For the tag overlay (pill stack + corner ribbons + `+N` overflow popover) see [`widgets.md`](./widgets.md).
 
-Don't hand-write JSON for the `card` role. The CLI does it correctly:
+Use the canonical card scaffold. These CLI forms identify operations; follow
+[MCP-first routing](../core/command-surface.md#wpdev-mcp-vs-cli) and the
+[preview-card workflow](../../workflows/preview-cards.md) for apply:
 
 ```bash
 wpdev voxel:cards <site>                                   # all CPTs, all four sizes (small + medium + large + link)
@@ -53,14 +55,14 @@ When the user asks to delete every existing preview card and rebuild cleanly:
    `elementor_library_type=card`. The Voxel registry can omit abandoned templates,
    and those orphan posts retain command slugs even after config entries disappear.
    For an all-CPT rebuild, this taxonomy query—not registry IDs—is the deletion set.
-3. Export every card's Elementor data and capture its post ID/title before deletion.
-4. Permanently delete identified card posts with `wp post delete --force`; trash is not
-   enough because retained card slugs make regenerated templates acquire `-2` suffixes.
-   Verify the card-taxonomy query returns zero before scaffolding. Preserve single,
-   archive, form, and unrelated templates.
-5. Run `wpdev voxel:cards <site> --type <key> --sizes small,medium,large,link -y`.
-   This creates all four canonical posts and rewrites
-   `voxel:post_types[<key>].custom_templates.card[]`, pruning stale registrations.
+3. Capture exact trees, assignment preimages, dependency impact and restorable
+   state. Require a reviewed replacement and recovery path before retiring anything.
+4. Use the discovered template-retirement owner for only the approved IDs. If
+   slug reuse requires permanent deletion, authorize and verify it separately;
+   trash alone may retain the slug. Preserve single, archive, form and unrelated
+   templates. Block if the retirement or replacement safeguards are unavailable.
+5. Apply the approved four-card scaffold through the guarded owner. Read back its
+   updated `custom_templates.card[]` and check that no stale registrations remain.
 6. Run `wpdev voxel:templates <site> --type <key>` and prove the base `card` row and
    `custom_card` large row both point to the generated large ID.
 7. Run the audit again. Completion requires exactly four `present` rows and zero
@@ -75,7 +77,6 @@ If different card content is needed, run `voxel:cards` first to register the tem
 - Preserve a consumer's fragment ID on an ordinary native wrapper around the template reference. Template-mode wrappers are transparent tree splices and do not emit their own wrapper attributes; putting the fragment only on the reference loses the target.
 - Put explicit selected-record context on the template reference itself, not only its outer wrapper. Verify every distinct title and permalink after substitution: template context boundaries can restore page context and make every card display the host title.
 - Inspect the current row-behavior schema before authoring optional metadata gates. When it exposes `query.filters`, use a `scope: render` predicate there rather than an obsolete `behavior.visibility` cell. Test a populated and an empty record; a title-only check misses orphan labels such as Developer.
-- Pass `-y` to unattended revision pruning. A process that prints a confirmation prompt is not evidence that revisions were pruned; verify the snapshot/deletion receipt.
 - Isolate mutually exclusive editorial branches with repeated public fragment names in separate saved templates. Elementor native Save deduplicates `_cssid` across the whole editor document even when server visibility makes the public DOM unique. Prove original fragment inventories again after native Save/reload; normalization and pre-save public checks cannot establish persistence.
 - Register isolated body templates under native `custom_templates.single` with stable `unique_key` to enable owning-product preview; setting `voxel_preview_post` alone is ineffective for an unregistered library. Do not register them under `single_post`, which can intercept public routing. Select the product and Save/reload each body plus shell through native UI before cutover; compare post-Save fragments and public FAQ answers, not only stored pre-Save trees.
 - Neutralize both a product's `_elementor_edit_mode` and `_wp_page_template` when transferring its presentation to a Voxel managed single. Elementor Full Width can bypass the theme route without builder mode; capture and restore both exact metadata values if acceptance fails.
