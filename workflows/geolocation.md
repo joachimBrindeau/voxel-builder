@@ -17,7 +17,9 @@ before work.
 
 1. Canonical `exp` source and target published `geo` post known.
 2. Live site confirms cross-CPT hierarchy and `nest_urls` capability.
-3. Live field catalog confirms fields and schema source keys before any write.
+3. Live field catalog confirms fields and schema source keys before any geo-child
+   write. Hold missing definitions for a separately authorized
+   [CPT repair](cpt-repair.md); restart preflight from its live read-back.
 4. Canonical branch is read-only source.
 
 Missing input: halt.
@@ -74,8 +76,8 @@ scope, source owner, rollback, Route M/S/C changes, and verification assertions.
 **Entry:** Phase 1 gate green and mutation explicitly authorized.
 
 1. Snapshot writable state per rule 6.
-2. Create or reparent through [`cpt-lifecycle.md`](cpt-lifecycle.md) and
-   [`curation.md`](curation.md). Do not invent a create command.
+2. Create or reparent the `exp` record using [curation's record mechanics](curation.md#create).
+   Respect the approved publication status; this is not CPT registration.
 3. Set `post_parent` to target `geo`; write only approved city-specific field values.
    Shared template `2033` can render existing parent-city breadcrumb through
    `@post(parent.title)` when live template evidence confirms it.
@@ -94,8 +96,9 @@ Canonical branch read-back proves unchanged.
    `area_served:site_branches`.
 2. Route M: set city-aware `%token%` title and description using live-catalog-confirmed
    parent-city source.
-3. Route C: backfill parent URI and flush only after hierarchy mutation. Confirm
-   `_lean_seo_uri = villes/<city>/<service>`.
+3. Route C: verify the native hierarchy write produced the expected stored URI
+   (`villes/<city>/<service>`). If correction is needed, use the [parent/URI scope gate](../references/voxel/lean-seo-crawl-permalinks.md#full-existing-record-parent-backfill)
+   for the affected subtree; never run the all-managed URI backfill for one child.
 
 **Exit:** Stored Route M/S/C config reads back. Geo-child URL resolves with city
 metadata and city `areaServed`; canonical service still has org-wide `areaServed`.
@@ -148,5 +151,4 @@ Toulouse `geo` `2187` as `/villes/toulouse/financement`.
 - [`../references/voxel/seo-geolocation-pages.md`](../references/voxel/seo-geolocation-pages.md)
 - [`page-planning.md`](page-planning.md)
 - [`settings.md`](settings.md)
-- [`cpt-lifecycle.md`](cpt-lifecycle.md)
 - [`curation.md`](curation.md)

@@ -5,124 +5,274 @@
 
 Same pipeline, with one extra Phase 0:
 
+## Capture current state
+
 **Phase 0 — Capture current state.**
 ```bash
 wpdev elementor:dump <site> all --post <id> --json > /tmp/before-<id>.json
 wpdev elementor:tree <site> <id> > /tmp/before-tree-<id>.txt
 ```
 
+For automation, distinguish the export transports before parsing. The CLI
+`wpdev elementor:export <site> <id>` prints a receipt containing the saved JSON path;
+read that file rather than treating stdout as JSON. The MCP `elementor_export`
+response contains metadata and a `data` node array; extract that array for tree
+processing or an import candidate. Assert an array before traversing it, and inspect
+EF node `elType` as well as legacy `widgetType` so atomic widgets are not silently
+omitted from inventories. Treat corpus-wide `elementor:dump` output as discovery,
+not an import tree: it can be flattened and its `--json` stdout can contain a warning
+before the JSON payload. Prefer full structured owner exports for candidates. Save
+before, candidate, immediate-readback and final-readback exports to distinct paths;
+reusing an export filename destroys the preimage needed to explain later drift.
+
+Before constructing or adapting nodes, resolve each widget by name in the current
+`cli/src/generated/widget-schemas.json`. Read its `props`, `rows`, enum values, and
+repeater `rowPart` together, and compute catalogue counts from those entries. Treat
+older planning tables and saved examples as illustrative: retired heading/media row
+kinds or obsolete claims about wrapper registration must yield to the generated
+schema. Validate the candidate with `wpdev elementor:validate --file <candidate.json>`
+before import; recognizing a widget name alone does not validate its row shapes.
+Check nested row keys against their owning rowPart as well as running the validator;
+a clean command result alone does not prove every nested key is supported.
+Derive Expected DOM selectors and executable browser probes from the renderer's exact
+class contract, not capability shorthand: native contained media emits
+`ef-media-frame--fit-contain`, not a standalone `fit-contain`. Exercise positive and
+negative controls before trusting a compound assertion; a cover baseline returning
+false cannot prove its class test can ever return true. Invoke method-level controls
+at the actual resolved-input boundary (for example, Media receives a scalar
+`media_type`), and label those controls separately from rendered browser acceptance. For search
+rows, distinguish authored placeholder/source/archive cells from renderer-derived
+accessible labels. Confirm both schema and renderer before adding a guessed label prop.
+If a leaf exposes an unsupported, unused key, remove only that key from the authoritative
+blueprint and dispatch input, reconcile the plan, and revalidate that leaf; preserve its
+passing siblings. Update the generator too when it remains a runnable source, so rerunning
+it cannot resurrect the rejected property.
+
 Then proceed through Phases 1-5. The captured before-state is the rollback target.
+
+For an ordinary ampersand printed as literal `&amp;` in a native plain text row, compare stored text, DOM textContent and innerHTML before choosing the owner. When storage is preencoded and the literal renderer correctly emits `&amp;amp;`, correct only the authored cell to the ordinary `&`; retain its plain semantic tag and envelope. Do not convert the row to rich text or globally decode the renderer. Prove the one-cell inverse full-tree delta, then verify exact public text and desktop/mobile paint separately.
+
+For literal corrections to existing rich core `post_content`, preserve the exact markup preimage and compare byte-for-byte after writing. Prefer the sanctioned `voxel:set-field` explicit `post_content` core key over the normalized `description` alias, but verify its stored result: explicit core routing still runs WordPress save hooks and is not a byte-preservation guarantee. Read back immediately even when the command reports success; stop on a mismatch and diagnose the write boundary before retrying. Never accept normalized-candidate success as proof that the original body structure survived.
 
 **Mandatory gate — Behavior Contract + DOM-text baseline.** Before mutating existing data, the command-host authors a Behavior Contract triple (what must not change / allowed structural delta / forbidden semantic delta) and captures a DOM-text baseline of the affected widgets' data-bound props, per [`behavior-contract.md`](../verification/behavior-contract.md). The post-mutation re-audit diffs the new DOM-text against that baseline — a changed data-bound value the contract pinned is a Forbidden Semantic Delta violation → roll back. No baseline → no fix. The contract is authored by the command-host (not the fixer) and the re-audit is the reviewer; that author≠repairer≠reviewer separation is what makes "this is a refactor, not a behaviour change" verifiable rather than asserted. Greenfield builds (no prior data) skip this gate.
 
 If the modification only touches a few widgets, the subagent brief becomes "modify this widget by changing prop X to Y" and the subagent receives the current widget JSON as input. Other widgets are left untouched.
 
-For risky migrations: snapshot revisions first via `wpdev elementor:revisions:prune` (creates a snapshot before pruning) — gives a clean rollback point.
+When independent workers return repairs against the same document preimage, merge their
+node-ID replacements centrally into one fresh tree. Require each exact node preimage,
+reject overlapping edits until reconciled, then validate the merged full tree before one
+canonical mutation and exact read-back. Never sequentially import independent full-tree
+candidates: the later candidate would restore its old baseline over the earlier repair.
+
+For risky migrations keep current-document preimages and scoped restore evidence
+per [core rule 6](rules.md); preserve revisions and autosaves.
+
+## Writer selection and review
 
 ### Choosing the mutation tool
 
 | Mutation type | Tool | Why |
 |---|---|---|
-| Surgical patch on 1-3 widgets | author `/tmp/<task>-mutator.php`, then `wpdev elementor:mutate <site> <id> /tmp/<task>-mutator.php [--fetch <url>]` | **Canonical post-write repair path** — atomically runs the mutator (via `wp eval-file --skip-plugins`) → lints → regenerates per-post CSS → purges LiteSpeed+page cache → optionally fetches the URL for an HTTP-status check. Replaces the 6 manual commands the loop used to need (CSS regen + purge were forgotten on every iteration before this wrapper existed). |
+| Surgical patch on 1-3 widgets | author `/tmp/<task>-mutator.php`, then `wpdev elementor:mutate <site> <id> /tmp/<task>-mutator.php [--fetch <url>]` | **Canonical post-write repair path** — sequentially runs the mutator (via `wp eval-file --skip-plugins`) → lints → regenerates per-post CSS → purges LiteSpeed+page cache → optionally fetches the URL for an HTTP-status check. This pipeline is not a transaction: later failure does not automatically undo persistence. Replaces the 6 manual commands the loop used to need (CSS regen + purge were forgotten on every iteration before this wrapper existed). |
 | Add / remove repeater rows on one widget | same — author mutator, run via `wpdev elementor:mutate` | Re-emitting the whole tree risks losing unrelated edits; the tree-walking patcher preserves siblings. |
-| Full subtree rewrite (whole template) | `wpdev elementor:import <site> <id> /tmp/built.json --save` | Lint-checkable before write; `--save` performs document migrations + per-post CSS regen. |
+| Full subtree rewrite (whole template) | [Guarded document owner](command-surface.md#write--verify) | Match the approved preimage at write time; verify editor-equivalent save separately when required. |
+| Reviewed data-only changes without editor-save hooks | `wpdev elementor:apply-data <site> --manifest <file>` for a dry-run, then the same manifest with `--yes --rollback <new-private-path>`. Use `--prepare` only when the candidate is tied to the current preimage but does not already have its raw hash. | Records contain `id`, `type`, `document`, and `expectedBeforeSha256` from the exact stored preimage. Hash the original `readElementorData(...).sourceRaw`, not the formatted MCP export; verify the parsed raw bytes match the exact export used to assemble the candidate. The writer does deployed-schema validation, raw CAS and exact readback without editor-save hooks. Keep lint, full rebuild-purge and browser acceptance separate. Inspect current help and transport eligibility first. |
 | Bulk same-prop change across many posts | scalar: `wpdev elementor:set-value <site> --map /tmp/fixes.json --yes` (entries carry their own `post`); structural: loop `wpdev elementor:mutate <site> <id> <mutator>` over the id list from `elementor:icons`/`elementor:anchors --json` | Each write stays inside the lint → CSS regen → purge loop; a raw `wp eval-file` `get_posts()` loop bypasses all three and is not a fallback. |
 | Strip redundant wrapper containers around `ef-*` widgets (incl. single-`ef-card` root) | `wpdev elementor:strip:wrappers <site> --fix --yes` | Site-wide canonical wrapper-cleanup; lint-aware, idempotent; handles single-card-at-root + deeper redundant wrappers in one pass. Snapshot first and use only for an approved site-wide cleanup. |
 | Strip per-node style overrides | `wpdev elementor:strip:styles <site> --post <id> --fix --yes` | When audit flags style overrides that should be globals. |
-| Fix unicode corruption (`u00e9` leaks) | `wpdev db:encoding <site> --fix -y` | `elementor:fix:unicode` was retired in `c939f922f`; mojibake repair now lives in `db:encoding`, which works at the DB layer and so covers post meta beyond `_elementor_data`. **Site-wide only** — no `--post` filter exists. Snapshot every Elementor post first via `wpdev elementor:revisions:prune <site>` (no `--post`); run once per fix loop. |
+| Fix unicode corruption (`u00e9` leaks) | `wpdev db:encoding <site> --fix -y` | Repairs the database, not just `_elementor_data`. Site-wide only, no `--post` selector. Require site-wide approval and restorable database backup through [Database cleanup](../../workflows/database-cleanup.md); do not delete revisions to establish a baseline. |
 
-**Hard rule: never use `wp eval '...'` heredoc for `_elementor_data` mutations.** Backslash-escape and PHP-namespace separators inside heredocs parse-fail in shells and have cost multiple sessions a debug round. Always:
+### Guarded recovery for surgical repairs
 
-1. Write the patcher to `/tmp/<task>-mutator.php` first (regular `Write` tool). The script reads `_elementor_data`, `json_decode`s it, walks the tree, mutates by widget id, re-encodes with `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`, and writes back via `update_post_meta`. Use the `EF\Envelope::responsive_string(...)` / `::image(...)` / `::vx_visibility(...)` factories for any `$$type` envelope (see [`actions.md`](../ef/actions.md) §Loopable action-rows) — hand-authored envelopes with missing inner `$$type` markers render as absent and lint can't always catch a partial shape.
-2. Run it through the atomic loop: `wpdev elementor:mutate <site> <id> /tmp/<task>-mutator.php` — never raw `wp eval-file` for a single-post `_elementor_data` change, because that skips the CSS-regen + cache-purge tail and the page renders stale. Add `--fetch "https://<site>.<tld>/<slug>/"` to surface a 4xx/5xx the lint can't see.
-3. Then run Phase 6 browser verification ([`browser.md`](../verification/browser.md)).
+1. Prepare the reviewed candidate and a separate rollback before applying. Bind both to
+   complete, parseable exports; pin the full original tree, approved candidate, native
+   core state and any reused destination template separately.
+2. Require the supported locked runner, exact full-tree preimage and expected target-row
+   count in the forward mutator. Use raw-value CAS and immediate readback; guard refusal
+   must exit nonzero. On migration-lock contention, inspect the command log and re-export
+   to establish whether anything persisted. Retry the same supported locked runner only
+   after contention clears and the current preimage is still compatible; never force-release
+   the lock or bypass the runner, because it serializes competing document migrations.
+   Validate stale, unlocked and CAS-conflict paths as synthetic checks,
+   then keep those results separate from browser acceptance.
+3. If the preimage has drifted before application, record a typed path-level diff and
+   separate changed target nodes from unrelated siblings. Stop for overlapping ownership;
+   for unrelated drift, capture a fresh full preimage and reassemble only the approved
+   node deltas onto it. Recheck core fields and dependency trees, refresh affected browser
+   baselines, then regenerate the forward and expected-after rollback guards. Prove the
+   rebase by restoring the replaced node(s) in a copy of the candidate and requiring
+   full typed-tree equality with the fresh preimage; compare the target's parent settings
+   and ordered children too. Rerun validation and manifest preparation for these new bytes,
+   rather than changing only `expectedBeforeSha256`. Keep the old export as historical
+   evidence, not the new rollback target: otherwise recovery would erase the unrelated
+   edit. A fresh read alone is not an atomic write guard.
+4. On any ambiguous wrapper result, reexport before choosing recovery. A write followed
+   by failed lint or purge is neither an untouched page nor an automatically rolled-back
+   operation. Continue only the missing validated tail when the persisted candidate is exact.
+   Check lint's process status and top-level `ok`/`error` before counting `findings`: an
+   application failure can return `findings: []`, which is not a clean lint result.
+   Capture live lint before the write and compare the complete finding identities
+   (owner, property path, category and message), not only their count. Require no new
+   findings rather than identical before/after lists: an existing finding disappearing
+   is an improvement, not a regression. When only proven unchanged baseline findings
+   remain, validate the new subtree independently and run
+   the missed supported cache/CSS tail, such as `wpdev purge <site>`. Keep baseline
+   findings and the wrapper's failed result visible; subtree validation does not make
+   the full document lint-clean. Track write, lint, purge and warm-up separately so a
+   later failure neither triggers a duplicate write nor disappears behind an earlier
+   successful stage.
+5. Run rollback through the same canonical mutation owner only when current full state
+   equals the approved expected-after tree. Restore the original object-preserving tree
+   under raw CAS; stop on divergence instead of refreshing the expected hash to force it.
+   A pre-write refusal needs no rollback, and a full database backup is not surgical recovery.
+6. After forward or recovery, independently compare the full typed tree, native core and
+   referenced template, then lint, purge and repeat the real affected journeys. Unexpected
+   core/template drift needs separately scoped recovery; a successful tree restore alone
+   does not establish preservation of those other owners.
 
-Pattern for a tree-walking patcher (idempotent, preserves siblings):
+### Reviewed-plan artifact binding
 
-```php
-<?php
-$post_id = <post_id>;
-$raw = get_post_meta($post_id, '_elementor_data', true);
-$data = json_decode($raw, true);
-if (!is_array($data)) { throw new \RuntimeException("decode failed"); }
+Before widget fan-out, bind the Plan, review and manifest without a circular hash:
 
-$walk = function (&$nodes) use (&$walk) {
-    foreach ($nodes as &$node) {
-        if (($node['id'] ?? '') === '<target_widget_id>') {
-            $node['settings']['<prop>'] = ['$$type' => 'string', 'value' => 'new value'];
-        }
-        if (!empty($node['elements'])) { $walk($node['elements']); }
-    }
-};
-$walk($data);
+1. Retain the exact reviewed Plan bytes and their `reviewed_pre_gate_plan_sha256`.
+2. Change only the complete gate marker to green; compute `final_gated_plan_sha256` afterward and store both hashes in a separate receipt. Pin the build manifest to the final hash.
+3. Verify the reviewed-to-final diff is exactly that marker replacement. To reconstruct the reviewed hash, restore the complete original marker, including any explanatory suffix; replacing only `green` with a generic `pending` string tests different bytes.
+4. If actual payload validation reveals a Blueprint defect, invalidate the receipt, correct the authoritative Blueprint and manifest, and rerun only affected criteria against the new reviewed hash. Recompute the gate before retrying rejected builders; retain failed artifacts as evidence. Planning passes do not override an actual validation failure.
+5. When only freshness or acceptance-harness criteria fail, retain independently passing criteria whose inputs are unchanged. Map each finding to a corrected check and request a targeted re-review of affected leaves; preserve the reviewed harness bytes and version its replacement so the reproduced failure remains inspectable. Verify delivered artifact hashes and current dependency pins before consuming the result. A corrected synthetic control or new BEFORE capture clears neither candidate AFTER acceptance nor an unrelated baseline defect.
+6. After review, refresh the complete owner preimage, native core fields, included-template trees and relevant schema/renderer pins. Require the candidate and prepared manifest to match those exact inputs, rerun strict validation, preparation and dry-run, then bind their artifacts in a separate receipt. If preparation runs while review is pending, keep the write gate closed until delivery is consumed; a fresh dry-run is not review authorization. Reconcile any drift before applying under the canonical CAS guard, because a read-only preflight cannot prevent a later concurrent write.
 
-$json = wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-// WordPress unslashes only the new value; prev_value is compared RAW.
-update_post_meta($post_id, '_elementor_data', wp_slash($json), $raw);
-if (get_post_meta($post_id, '_elementor_data', true) !== $json) { throw new \RuntimeException("write conflict"); }
-echo "patched\n";
-```
+### Concurrent renderer and schema reconciliation
 
-**Pass `prev_value` raw, never `wp_slash($raw)`.** The compare-and-set arm of
-`update_post_meta` matches `prev_value` against the stored value verbatim, while it
-unslashes only the new value. Slashing both makes every compare miss, so the write is
-skipped and the call still returns without an error — a silent no-op that looks like
-success until a read-back proves otherwise. Always assert the read-back equals the
-encoded JSON before reporting a post as written.
+Use this branch when a reviewed data candidate is unchanged but its schema or renderer
+has changed. Complete one bounded reconciliation pass before considering a new write.
 
-Always `JSON_UNESCAPED_UNICODE` — French accents (`é`, `è`, `ç`) round-trip through WP slashing layers cleanly only with this flag (otherwise `é` can lose its backslash and end up as literal `u00e9`).
+1. Preserve reviewed candidate, harness and baseline bytes. Snapshot complete current
+   dependency files and compute exact old-to-current diffs; a hash identifies a version
+   but cannot explain its behavior. Bind each diff to both endpoint hashes. If the source
+   changes after its snapshot, capture the new bytes before describing the diff as current.
+2. Map generated-schema differences to semantic JSON paths and trace renderer changes to
+   the actual row path used by the candidate. Table-only schema changes need not invalidate
+   text-row editorial approval; escaping or typography changes in shared text rendering
+   require fresh rendered-copy checks even when stored text is exact.
+3. Version the capture runner and output paths while retaining the reviewed extraction and
+   comparison logic. Capture the same bounded URL/viewport set, pin dependencies before and
+   after each capture, and retain full source snapshots and screenshot hashes. Compare fresh
+   and historical raw text, ordered H1–H6 headings, native action/accessibility attributes,
+   nested icon glyphs, media identities and section ownership. Report each differing key;
+   refreshing source pins alone does not reconcile a behavioral change.
+4. Refresh complete owner and included-template trees plus native core fields, compare them
+   with the prior preflight, then rerun strict validation, manifest preparation and dry-run.
+   Bind these artifacts and the baseline comparison in one receipt. Keep stored-data
+   preservation, renderer equivalence and candidate AFTER acceptance as separate verdicts.
+5. Send only affected criteria and the completed receipt to the independent reviewer; retain
+   unaffected passes. Consume normal delivery and recheck its bound inputs immediately
+   before the canonical CAS write. If relevant files drift again during this pass, yield with
+   the changed paths and pending gate rather than repeatedly recapturing a moving runtime.
 
-### A committed mutator must satisfy the enforced writer policy
+## Reference routes
 
-Any committed file writing `_elementor_data` is statically analysed by
-`cli/src/utils/elementor/storage-writer-policy.php`, gated by
-`cli/src/utils/elementor/storage-contract.test.ts`. The guard proves the write
-path rather than trusting it, so it rejects shapes that are correct at runtime:
+Use the [family index](../README.md#core-contracts-core) to choose a guide by topic, or follow a section link below.
 
-- **The whole value must be one `wp_slash(...)` call.** `wp_slash($json)` passes;
-  slashing a fragment, or concatenating, does not.
-- **Every call in the file must be direct.** An *indirect* call in a file that
-  mentions `_elementor_data` — `$make_row()`, `$fresh_id()`, `call_user_func` —
-  is unprovable and fails the gate even when the callee is a harmless local
-  closure. Inline the helper, or hoist a constant tree to a plain array literal.
-  A self-recursive walker (`$walk` used via `use (&$walk)`) is still accepted.
-- **`$wpdb->update/query` on a meta table** needs a whole `wp_json_encode(...)`
-  (or `maybe_serialize(json_decode(...))`) value, not an arbitrary string.
+### Full-tree import and save verification
 
-A throwaway `/tmp` mutator is not scanned, but anything landing under `tools/`
-is, so write it in the compliant shape from the start. Run
-`bun test cli/src/utils/elementor/storage-contract.test.ts` before committing.
+For transport selection, per-document readback, builder mode and cache refresh, see [full-tree import and save verification](elementor-document-save.md#full-tree-import-and-save-verification).
 
-Guard failures must produce a nonzero command result. In PHP, `exit("message")` prints text but exits successfully; use an exception or the CLI's error mechanism so the mutation wrapper cannot continue its success tail after a failed guard.
+### Native editor save preservation
 
-Resetting a value to an **existing** schema default can legitimately remove the entire cell during normalization. For example, an explicit pill/button row `variant: dynamic` can canonicalize to omission. Compare that normalized tree against the exact planned default-cell removals, keep untouched paths exact, and require idempotence. This is not permission to change the schema default or accept unrelated normalization drift.
-
-Build the closeout document set from the actual write ledger, not only a CPT card registry. Supporting single/map/template owners changed during follow-through need the same recursive row-invariant scan and read-back gate as the primary cards. Include their nested repeater children and any transitively included templates in scope.
+For Publish/Update, stale autosaves and guarded restoration, see [native editor save preservation](elementor-document-save.md#native-editor-save-preservation).
 
 ### Changing an EF schema default is a data mutation
 
-The EF save normalizer prunes every stored cell equal to its schema default, so a
-default is not a cosmetic fallback — it is the persisted value for every author who
-accepted it. Flipping `default` in `schemas/**/*.schema.json` therefore silently
-rewrites what already-saved documents mean, and no test catches it because fixtures
-and unit suites are regenerated from the new default.
+For defaults persisted by omission and the required migration, see [schema default changes](elementor-document-save.md#changing-an-ef-schema-default-is-a-data-mutation).
 
-The reference failure: the shared media Part's `default_type` moved from `image` /
-`icon` to the None sentinel `''`. Every slot authored on the old default had been
-stored WITHOUT its `{prefix}_type` cell, so those slots resolved to no handler and
-their media vanished sitewide — image, icon, inline heading media alike.
+### A committed mutator must satisfy the enforced writer policy
 
-When a default changes, before merging:
+For the PHP patcher, raw compare-and-set and static enforcement, see [the mutator writer policy](elementor-surgical-mutators.md#a-committed-mutator-must-satisfy-the-enforced-writer-policy).
 
-1. Ask whether the old default was *persisted by absence*. If the normalizer prunes
-   that cell, the answer is yes and existing data now reads differently.
-2. Quantify with a read-only `wp eval-file` scan over every `_elementor_data` row —
-   count rows whose cell is absent/empty while the old default's own source cell
-   still carries content. Cover pages, `elementor_library` templates, and every post
-   status, plus nested repeater `children`.
-3. Ship a `migrations/steps/<NNN>-*.php` step in the SAME change that writes the old
-   default back, gated on that source cell still having content so a genuinely empty
-   slot keeps the new default. See
-   `1336-content-row-media-type-none-recovery.php`.
-4. Verify by re-running the scan (expect zero) and by rendering an affected URL —
-   stored equality alone does not prove the handler resolves.
+### Duplicate-section removal
+
+For a redundant local section with a retained shared inclusion, see [duplicate-section removal](elementor-template-mutations.md#duplicate-section-removal).
+
+### Donor-based single replacement
+
+For detached copies, target rebinding and scoped retirement, see [donor-based single replacement](elementor-template-mutations.md#donor-based-single-replacement).
+
+### Peer-matched field explanations and reusable sections
+
+For accordion-to-expanded parity or shared section hosts, see [peer-matched field explanations and reusable sections](elementor-template-mutations.md#peer-matched-field-explanations-and-reusable-sections).
+
+### Static references to native Sources repeater
+
+For ledgered title/URL migration and reuse of the shared Sources template, see [static references to a native Sources repeater](elementor-template-mutations.md#static-references-to-native-sources-repeater).
+
+### Responsive wrapper settings
+
+For per-breakpoint overrides and measured padding, see [responsive wrapper settings](elementor-template-mutations.md#responsive-wrapper-settings).
+
+### Site-wide wrapper-tag revisions
+
+For root landmarks, direct-main tags and corpus-wide inventory, see [site-wide wrapper-tag revisions](elementor-template-mutations.md#site-wide-wrapper-tag-revisions).
+
+### Dynamic template references
+
+For replacing per-type template hosts with a dynamic ID/name binding, see [dynamic template references](elementor-template-mutations.md#dynamic-template-references).
+
+### Card author visibility by host page
+
+For hiding the author by the queried page rather than the loop item, see [card author visibility by host page](elementor-template-mutations.md#card-author-visibility-by-host-page).
+
+### Selected-row propagation
+
+For copying a nested `_rid` group across semantic owners, see [selected-row propagation](elementor-card-row-mutations.md#selected-row-propagation).
+
+### Heading-adjacent label propagation
+
+For native preceding labels and bounded preservation checks, see [heading-adjacent label propagation](elementor-card-row-mutations.md#heading-adjacent-label-propagation).
+
+### Dynamic section-introduction rows
+
+For a native paragraph bound to the current profile after its H2, see [dynamic section-introduction rows](elementor-card-row-mutations.md#dynamic-section-introduction-rows).
+
+### Dynamic label modifiers
+
+For capitalization or other display-only modifier chains, see [dynamic label modifiers](elementor-card-row-mutations.md#dynamic-label-modifiers).
+
+### Dynamic label truncation
+
+For one-line paint and full-label tooltip access, see [dynamic label truncation](elementor-card-row-mutations.md#dynamic-label-truncation).
+
+### Computed Field states
+
+For matched display/variant precedence and truth-table controls, see [computed Field states](elementor-card-row-mutations.md#computed-field-states).
+
+### Linked Field pills
+
+For value pills pointing to each related record, see [linked Field pills](elementor-card-row-mutations.md#linked-field-pills).
+
+### Looping Field row limits
+
+For visual line limits and access to every hidden member, see [looping Field row limits](elementor-card-row-mutations.md#looping-field-row-limits).
+
+### Card action grouping
+
+For native inline footer groups that preserve original actions, see [card action grouping](elementor-card-row-mutations.md#card-action-grouping).
+
+### Dynamic tooltips on existing card rows
+
+For row-scoped dynamic expressions and native hover/Tab checks, see [dynamic tooltips on existing card rows](elementor-card-row-mutations.md#dynamic-tooltips-on-existing-card-rows).
+
+### Native comparison tables
+
+For ordered criteria, native header semantics and keyboard column reachability, see [native comparison tables](elementor-card-row-mutations.md#native-comparison-tables).
+
+### Complete filter configuration and option media
+
+For a selected filter, provider-owned labels/media and neutral sorts, see [complete filter configuration](elementor-filter-mutations.md#complete-filter-configuration-and-option-media).
+
+### Filter-row derived-state recovery
+
+For manifest reconciliation, typed source registration and active generations, see [filter-row derived-state recovery](elementor-filter-mutations.md#filter-row-derived-state-recovery).
+
+### Profile collections and new filter readiness
+
+For author context, queued backfill and profile-child membership, see [profile collections and new filter readiness](elementor-filter-mutations.md#profile-collections-and-new-filter-readiness).

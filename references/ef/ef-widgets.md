@@ -221,10 +221,11 @@ PHP class `EF\Widgets\Navbar`. 19 props.
 
 ### `ef-wrapper` — generated prop table
 
-PHP class `EF\Elements\Wrapper`. 27 props.
+PHP class `EF\Elements\Wrapper`. 35 props.
 
 | Prop | Type / enum | Default | Section | Brief |
 |---|---|---|---|---|
+| `auto_cols` | `boolean` (direct vx) | `true` | settings | When every item directly inside this wrapper is a loop, fit one to three columns to the wrapper's own width |
 | `bg_media_color` | `string` (direct vx) | `transparent` | settings | Background color token painted on the host surface |
 | `bg_media_contain_enabled` | `boolean` (direct vx) | `false` | settings | Fit the whole image inside its frame instead of cropping it |
 | `bg_media_icon` | `string` (direct vx) | `''` | settings | Choose an icon |
@@ -240,15 +241,22 @@ PHP class `EF\Elements\Wrapper`. 27 props.
 | `bg_media_video_loading` | enum: `native` \| `facade` (direct vx) | `native` | settings | Keep the initial player on video watch pages |
 | `bg_media_video_url` | `source` (nested vx leaves) | `''` | settings | Video link or file |
 | `cols` | `string` (responsive, nested vx leaves) | `1fr` | settings | Columns for each screen size |
-| `constrain_row_height` | `boolean` (responsive, nested vx leaves) | `false` | settings | Prevents this wrapper's contents from determining the shared Grid or Flex row height |
 | `empty_icon` | `string` (direct vx) | `ms:ms ms-inbox` | empty_state | Icon shown above the empty-state message |
 | `empty_subtitle` | `string` (direct vx) | `There is currently no item in this list.` | empty_state | Supporting message shown below the empty-state title |
 | `empty_title` | `string` (direct vx) | `This list is empty` | empty_state | Primary message shown when the loop has no items |
-| `mode` | enum: `''` \| `modal` \| `template` \| `tabs` \| `carousel` \| `pagination` \| `masonry` \| `gallery` \| `fullscreen` (direct vx) | `''` | settings | Choose how this wrapper works |
-| `padding` | `boolean` (responsive, nested vx leaves) | `true` | settings | Enable contextual padding at each screen size |
+| `floating_action_payload` | `action_payload` (nested vx leaves) | — | settings | Fields for the selected action type |
+| `floating_action_type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | settings | Choose what opens on click |
+| `floating_disabled` | `boolean` (direct vx) | `false` | settings | Disable this action without removing its configuration |
+| `floating_kind` | enum: `panel` \| `action` (direct vx) | `panel` | settings | Choose what the floating pill does when clicked |
+| `floating_position` | enum: `bottom-end` \| `bottom-start` (direct vx) | `bottom-end` | settings | Screen corner the floating panel is pinned to |
+| `floating_require_login` | `boolean` (direct vx) | `false` | settings | Require authentication before this action can resolve or execute |
+| `floating_tooltip_disabled` | `string` (direct vx) | `''` | settings | Tooltip shown when this action is disabled |
+| `mode` | enum: `''` \| `modal` \| `template` \| `tabs` \| `carousel` \| `pagination` \| `masonry` \| `gallery` \| `fullscreen` \| `floating` (direct vx) | `''` | settings | Choose how this wrapper works |
+| `padding` | `boolean` (responsive, nested vx leaves) | `false` | settings | Enable contextual padding at each screen size |
 | `page_size` | `number` (direct vx) | `12` | settings | Number of items on each pagination page |
 | `reversed` | `boolean` (responsive, nested vx leaves) | `false` | settings | Reverse the order of this wrapper's direct children |
 | `sticky` | `boolean` (responsive, nested vx leaves) | `false` | settings | Keep this element fixed to the top of the viewport while its scroll context remains active |
+| `tabs_appearance` | enum: `segmented` \| `buttons` (direct vx) | `segmented` | settings | Group tabs in a compact tinted track, or keep the original separate buttons |
 | `tabs_color` | `string` (direct vx) | `''` | settings | Color token used to tint the tab buttons |
 | `tag` | enum: `div` \| `main` \| `section` \| `article` \| `aside` \| `header` \| `footer` \| `nav` (direct vx) | `div` | settings | Choose what kind of container this is |
 | `template_id` | `string` (direct vx) | `''` | settings | Saved template to show here |

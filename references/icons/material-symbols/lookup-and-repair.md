@@ -78,6 +78,46 @@ If legacy icon values are numeric media IDs, migrate them to Voxel's SVG icon st
 ./wpdev voxel:settings <site> ensure-field --type <cpt_key> --fieldKey icon --fieldType icon --migrate-image-ids --yes
 ```
 
+### Verify record icon coverage
+
+Inventory record fields, post-type icons, and term icons separately. Preserve an existing
+profile `avatar_icon` rather than introducing a competing identity field. Refresh CPT
+config immediately before provisioning: concurrent site work can add fields or template
+assignments after the baseline. An empty `ensure-field` result does not create a missing
+CPT configuration.
+
+Check custom icon fields through a plugin-loaded native field read as well as `voxel:data`:
+the latter may omit custom field types when its bootstrap skips their plugin. Compare
+complete before/after records for preservation, then verify each icon through
+`get_field(<verified-key>)->get_value()` and its exact stored value. `elementor:icons`
+scans document cells, not record fields, and cannot establish corpus coverage. Confirm
+painted glyphs in the native field picker; test public consumers separately. A correct
+assignment with missing public markup remains a rendering follow-up, not permission to
+replace dynamic bindings or redesign templates.
+
+## Diagnose misleading dynamic-tag labels
+
+When selecting “Icon” inserts a different field tag, trace label and field identity
+before changing plugin code:
+
+1. Read the affected CPT's fresh field definitions and the editor's exported dynamic-data
+   entries. Compare each entry's display label, field key and exported path; duplicate
+   labels can make a correctly mapped numeric/order field look like the icon field.
+2. Reproduce by clicking the actual entries and inspect the inserted expression. When
+   export paths match their keys, route the repair to CPT configuration rather than
+   changing the plugin resolver or renaming stored keys/values.
+3. Capture the complete CPT preimage and dry-run a label-only patch on the confirmed key:
+   `./wpdev voxel:field-schema <site> --cpts=<cpt> --key=<mislabelled-key> --patch='{"label":"<correct localized label>"}' --no-insert-if-missing --dry-run`.
+   Apply without `--dry-run` only after the preview shows the intended existing field.
+   Prove complete configuration equality after restoring just that label in the
+   comparison copy; preserve field types, keys, values and other CPTs.
+4. Purge through the supported site command, reload the editor, and click both entries
+   again. Assert their exact inserted tags independently, such as `@post(icon)` and
+   `@post(order)`; an export readback alone does not prove picker behavior.
+
+For correct field values but absent public navigation icons, follow
+[Dynamic icons in hierarchical navigation](../../voxel/voxel-loop-authoring.md#dynamic-icons-in-hierarchical-navigation).
+
 ## Populate taxonomy term icons
 
 Term icons are a **different source owner** from Elementor icon cells: they live in the

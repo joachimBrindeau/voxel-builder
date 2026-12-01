@@ -14,8 +14,10 @@ This workflow is read-only: it produces findings and a fix list, never writes.
 
 ## When NOT to Use
 
-- Generating or fixing the content itself - use
-  [`content-generation.md`](content-generation.md).
+- FAQ-only Q&A quality review: use [`faq-authoring.md`](faq-authoring.md) in review-only
+  mode. A multi-field quality report stays here; use the FAQ standard for those rows.
+- Generating new copy: use the editorial owner in the [index](README.md). This
+  workflow reports failing values and sufficiency of evidence; it never repairs them.
 - Auditing or populating entity-equivalence links - use
   [`identity-linking.md`](identity-linking.md).
 - Rendered-page/layout audit of Elementor data - use [`audit.md`](audit.md).
@@ -34,10 +36,9 @@ This workflow is read-only: it produces findings and a fix list, never writes.
 
 **Actions:**
 
-1. Read the field-scoped reference for each target field (definition/h1/hook/
-   sources → [`../references/voxel/seo-defined-terms.md`](../references/voxel/seo-defined-terms.md);
-   `faq` → [`../references/voxel/faq-authoring.md`](../references/voxel/faq-authoring.md);
-   excerpt/meta → [`../references/voxel/lean-seo-excerpt-meta-descriptions.md`](../references/voxel/lean-seo-excerpt-meta-descriptions.md)).
+1. Use the [field standards table](content-generation.md#field-standards-also-used-by-content-review)
+   to load only the applicable standards. A reference to that table does not invoke
+   generation or its writer.
 2. Extract each field's machine-checkable acceptance spec: length band, opening
    form, prose rules, source-verification rule, forbidden mechanical transforms.
 3. Resolve the field's write owner (for the fix list handoff) via
@@ -94,9 +95,11 @@ This workflow is read-only: it produces findings and a fix list, never writes.
 
 1. Report per-field coverage (`pass/total`), the off-spec breakdown by reason, and
    the exact record ids per bucket.
-2. Produce a fix list mapping each failing record+field to the owning write path,
-   ready to hand to [`content-generation.md`](content-generation.md) (regenerate)
-   or to a human (`needs-source`).
+2. Map each failing record+field to its authoring or mutation owner: FAQ rows to
+   [FAQ](faq-authoring.md), other new field copy to [content generation](content-generation.md),
+   approved value corrections to [curation](curation.md), and `needs-source` to a
+   human/source owner. Pass exact IDs, evidence and an acceptance test; the report
+   grants no permission to write.
 3. State the gate result: `green` only when every in-scope record+field is `pass`;
    otherwise `open` with the failing set. Do not report a pass from fill alone —
    a filled but off-spec field is a fail.

@@ -6,7 +6,7 @@ Plugin root referenced below: `plugins/custom/lean-seo/`.
 
 ## Module registry — one entry per SEO surface
 
-`includes/modules.php` → `lean_seo_modules()` is the SSOT. Each module declares `files`, `categories` (= `lean_seo_{category}` option keys), a `page_title`, and a `render` callback.
+`src/Module/Catalog.php` is the current module catalog; inspect it and `lean_seo_module_enabled()` before changing module state. Each module declares `files`, `categories` (= `lean_seo_{category}` option keys), a `page_title`, and a `render` callback.
 
 | Module slug | Admin page | Option categories | Surface reference |
 |---|---|---|---|

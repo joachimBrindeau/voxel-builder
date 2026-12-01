@@ -39,7 +39,10 @@ missing `acceptance_spec`.
   explicitly-allowed research URL (`$NINEROUTER_URL/v1/web/fetch`, or a direct
   read-only `curl` of a public reference API). Never call `wpdev`, `wp`, `mysql`,
   or any write path.
-- Do not use Write.
+- Persist candidates or verdicts only to an explicitly assigned scratch artifact when
+  the host requests one; return its absolute path, record count and SHA-256. Keep
+  repository and WordPress writes forbidden. Complete JSON artifacts avoid reconstructing
+  candidates from truncated chat or transcript output.
 
 ## Procedure (per item, independently)
 
@@ -61,7 +64,7 @@ missing `acceptance_spec`.
      the term as its own definition. Length compliance is not quality.
    - `sources`/`sameas`: only verified rows `{title,url,publisher}`; empty beats invented.
    - `faq`: defer to the FAQ standard when that field is in scope.
-3. Self-check against every gate; set `confidence` honestly.
+3. Apply the [human prose gate](../voxel/claude-seo-authoring.md#human-prose-gate--authoring-and-review) in both build and review modes; inspect full prose and neighboring sentences as well as lexical hits. Self-check against every gate; set `confidence` honestly.
 4. Review mode: instead of authoring, judge the supplied value and return a
    verdict + the exact failing gate.
 

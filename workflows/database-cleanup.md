@@ -3,33 +3,41 @@
 Clean a Voxel + Elementor Framework WordPress database without treating unknown data as
 garbage. This workflow owns inventory, retention cleanup, proven structural orphans,
 abandoned plugin data, autoload/cron review, Voxel/Elementor regeneration, and database
-maintenance. Read `references/voxel/database-cleanup.md` before mutation.
+maintenance. Use [Command surface](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+for execution and [`database-cleanup.md`](../references/voxel/database-cleanup.md) for
+owner evidence. API names and diagnostic queries in that reference are not permission
+to invoke PHP or mutate tables directly.
 
 ## Entry Criteria
 
 - Target site, environment, database prefix, single-site/multisite scope, and maintenance
   window are known.
-- `wpdev` can read WordPress and database state.
-- A current database backup exists and its restore command/path is recorded.
+- Discovered owner reads cover the required WordPress and database evidence.
+- Before cleanup mutations, a current database backup exists and its restore command/path is recorded.
 - Cleanup intent is explicit: report-only, conservative cleanup, or approved full cleanup.
+  A broad Voxel record/term integrity scan without a retention/storage deliverable goes
+  to [integrity loop](integrity-loop.md). An identified live record merge/delete goes
+  to [curation](curation.md), not structural-orphan cleanup.
 
 ## Phase 1 — Baseline And Restore Gate
 
 **Entry:** Target and cleanup intent are known.
 
-1. Use `wpdev` before raw `wp`, `mysql`, or direct filesystem operations.
+1. Discover the target and read capabilities through the command surface. Mark missing evidence explicitly.
 2. Capture active, inactive, MU, network-active plugins, theme, WordPress version,
    multisite state, table prefix, object-cache backend, cron runner, and write traffic.
-3. Create a named backup with `wpdev backup:create <site>` and record exact restore path.
+3. For authorized preparation, capture a backup through the discovered backup
+   owner and record the exact restore path. Report-only skips backup and steps 6–8;
+   leave background writers running.
 4. Capture table row counts/sizes, engine/collation, total/autoload option bytes, revision,
    trash, transient, cron, session, and structural-orphan counts.
 5. Capture behavior baselines: home, admin, REST, login, representative Voxel single,
    archive/search, Elementor template, forms/checkout, cron, and error log.
 6. Stop every background writer that can re-create what you are about to remove, and
    prove it stopped. On a Voxel Addon site the product importer is such a writer:
-   `wpdev voxel:imports <site> halt` records the halt, and
-   `wpdev voxel:imports <site> verify` proves it by *attempting* to arm both import
-   events with plugins loaded and failing if either survives.
+   the `voxel:imports halt`/`verify` owner contract proves a stop by attempting to
+   arm both events with plugins loaded. The verification attempt is not report-only.
+   Without a supported stop and proof, block cleanup that can race this writer.
 7. Never treat an emptied cron slot as proof a writer stopped. `ImportWorker` re-arms its
    maintenance event on every `init`, so deleting the event is undone by the next HTTP
    request within seconds. Persistent state gates execution; the cron array only reflects
@@ -37,12 +45,12 @@ maintenance. Read `references/voxel/database-cleanup.md` before mutation.
    re-read after real traffic.
 8. Hard-stop when backup, ownership scope, or restore path is missing.
 
-**Exit:** Immutable before-state evidence, a usable rollback artifact, and background
-writers proven halted.
+**Exit:** Immutable before-state evidence; for mutation preparation, also a usable
+rollback artifact and proof background writers halted.
 
 ## Phase 2 — Parallel Ownership Audit
 
-**Entry:** Baseline and backup exist.
+**Entry:** Baseline exists, with backup and halted writers for mutation preparation.
 
 1. Fan out read-only scopes in bounded batches: core rows, metadata/orphans, options and
    autoload, cron/sessions/transients, custom tables, Voxel indexes, Elementor data,
@@ -61,7 +69,7 @@ writers proven halted.
    the rest. Corroborate at least two independent signals, keep an explicit `ambiguous`
    bucket, and never let a record be destroyed by a signal you have not spot-checked
    against the actual titles.
-6. Confirm the post type key against the database (`SELECT DISTINCT post_type`) rather
+6. Confirm the stored post type key through an owner inventory rather
    than inferring it from the plugin or the UI label. Voxel product CPTs register as
    `products`, and a query for `product` silently returns zero rows, which reads exactly
    like "nothing to clean".
@@ -75,6 +83,9 @@ writers proven halted.
    blocked. The integrity report is evidence, never mutation approval.
 
 **Exit:** Every proposed deletion has an owner and proof; unknowns remain excluded.
+For report-only, deliver this manifest, counts, ownership gaps and follow-up plan
+without executing Phases 3–10 or claiming deletions. Note observations affected by
+active writers; the report does not approve either confirmation gate.
 
 ## Phase 3 — Confirmation Gate One
 
@@ -93,52 +104,52 @@ writers proven halted.
 
 **Entry:** Gate one approved.
 
-1. Delete expired transients through WordPress/WP-CLI; force database expiry only when
-   external object-cache semantics are understood. Never delete all unexpired transients.
-2. Apply explicit retention to revisions/autosaves with `wp_delete_post_revision()` or
-   `wpdev elementor:revisions:prune`; protect current autosaves and approved rollback depth.
-3. Empty only approved aged trash/auto-drafts through `wp_delete_post()` and
-   `wp_delete_comment()` so hooks, terms, metadata, children, and caches are handled.
-4. Remove stale cron through cron APIs/commands, never by editing serialized `cron`.
-   Unscheduling removes an *occurrence*, not a producer: if code re-arms the hook, the
-   event returns. Deleting a live plugin's event is a no-op at best, so halt the owner
-   instead and confirm with a scheduling attempt, not a cron listing.
-5. Destroy sessions only when logout impact is approved; use `WP_Session_Tokens` APIs.
-6. Remove abandoned options through `delete_option()`/`delete_site_option()` and change
-   autoload through current WordPress APIs, never raw serialized-value edits.
-7. Uninstall a plugin before residual cleanup when its uninstall routine is available;
-   re-audit residue after uninstall instead of assuming it worked.
+1. Map each approved candidate to a discovered operation that reaches its native owner.
+2. Apply only the supported categories within their approved scope. Verify each
+   category’s readback before continuing. The table names owners, not transports:
 
-**Exit:** Supported APIs handled all approved API-owned and retention candidates.
+| Candidate | Required owner behavior |
+|---|---|
+| Expired transients | WordPress transient owner, with external object-cache semantics accounted for. Preserve unexpired entries. |
+| Revisions/autosaves | WordPress revision retention for exact approved IDs/depth; preserve current autosaves and required rollback history. An all-revisions prune is not partial retention. |
+| Aged trash/auto-drafts | WordPress post/comment deletion with hooks, relationships, child handling and cache invalidation. |
+| Stale cron | Scheduler and its producer; prove no re-arm. Removing an occurrence does not stop an active producer. |
+| Sessions | WordPress session owner; approve logout impact independently. |
+| Abandoned options and autoload | WordPress option owner (site/network scope verified); preserve serialized state outside the exact delta. |
+| Plugin residue | Plugin uninstall/retention owner; re-audit residue afterward. |
+
+**Exit:** Record per-category readback. A missing owner operation leaves the category
+untouched and blocked, even with manifest approval.
 
 ## Phase 5 — Confirmation Gate Two
 
-**Entry:** API cleanup is complete and remaining direct-SQL/plugin-owned candidates were
-re-counted against the frozen manifest.
+**Entry:** Reconcile Phase 4 outcomes against the frozen manifest and recount the
+remaining high-risk candidates using current owner evidence.
 
-1. Present exact remaining primary keys/counts, table engines, transaction boundaries,
-   owner proof, batch sizes, and regeneration/rollback commands.
-2. Require explicit approval for direct SQL, custom-table deletion, media deletion, Voxel
-   index recreation, session destruction, `OPTIMIZE`, or any maintenance with locks.
-3. Do not inherit gate-one approval when counts, owners, engines, or SQL changed.
+1. Present remaining exact IDs/counts, owner proof, transaction limits, batch size,
+   lock impact, restore evidence and the proposed owner operation.
+2. Require separate approval for custom-table deletion, media deletion, Voxel
+   index recreation, session destruction, or lock-taking database maintenance.
+   Re-approve any changed scope, proof or operation.
 
-**Exit:** High-risk mutation set is explicitly approved with current evidence.
+**Exit:** Operator approval covers exact supported operations. Unsupported candidates
+remain in the report, not in an executable list.
 
 ## Phase 6 — Proven Structural Orphans
 
-**Entry:** Gate two approved.
+**Entry:** Gate two approved the exact owner operation and candidate set.
 
-1. Re-run anti-joins; exclude rows already removed by APIs and concurrent recreations.
-2. Prefer metadata APIs such as `delete_metadata_by_mid()` for bounded orphan metadata.
-3. Use direct SQL only for proof-complete rows with no applicable API. Run transactions
-   per ownership class, bounded primary-key batches, and exact `WHERE` predicates.
-4. Delete children before parents. Preserve term/taxonomy rows until relationship owner
-   is proven; remove terms only when no taxonomy rows remain.
-5. Never search/replace or mutate serialized option/meta values during cleanup.
-6. After every batch, compare deleted count to manifest expectation. Roll back on drift,
-   SQL warnings, lock timeout, unexpected owner, or changed candidate count.
+1. Re-read each candidate with the owner; exclude recreated or already-removed rows.
+2. WordPress metadata owns per-row metadata deletion (source API:
+   `delete_metadata_by_mid()`); taxonomy ownership must be proven before touching
+   relationships or terms. Use only an exposed, audited operation preserving these
+   semantics. If no owner operation exists, leave rows intact and propose a typed
+   owner capability; approval does not authorize ad-hoc SQL or PHP writes.
+3. Verify owner readback and expected counts for every batch. On drift, stop and
+   reconcile recovery before proceeding; never infer rollback from a failed result.
 
-**Exit:** Approved structural-orphan counts reach zero or documented concurrent residue.
+**Exit:** Each supported batch is verified; report blocked and concurrent residue
+separately from removed rows.
 
 ## Phase 7 — Voxel, Elementor, And Plugin-Owned Data
 
@@ -147,10 +158,11 @@ re-counted against the frozen manifest.
 1. Inventory every non-core table and map it to current source/uninstall ownership. Table
    name resemblance or inactive status alone is insufficient deletion proof.
 2. Preserve Voxel JSON-string options `voxel:post_types` and `voxel:templates`; use
-   `wpdev voxel:*` and `wpdev voxel:repair-options`, not raw option edits.
+   the native Voxel config/repair owner, not raw option edits.
 3. Preserve Voxel index tables for registered CPTs. Recreate through
-   `\Voxel\Post_Type::get('<key>')->index_table->recreate()` only when schema/index drift
-   is proven, then re-index posts; never “optimize” by dropping active indexes.
+   the [index schema owner](../references/core/command-surface.md#cpt-introspection)
+   only when schema drift is proven; verify columns and membership. A row reindex
+   does not recreate columns.
 4. Preserve Voxel relations, fields, timeline/messages, hierarchy jobs, import state, and
    cron queues unless their owning workflow proves abandonment.
 5. Preserve `voxel-addon` logs/errors, review/product-import identity and event tables,
@@ -160,9 +172,9 @@ re-counted against the frozen manifest.
    EF tokens/fonts, form submissions, and rollback revisions required by current work.
 7. After Elementor/EF cleanup, regenerate through repository workflows and flush CSS;
    never delete generated assets without regeneration and MIME/status verification.
-8. Run media-unused audit separately. Delete attachments only through
-   `wp_delete_attachment()` after Elementor JSON, Voxel fields, options, usermeta, CSS,
-   and custom-table references are all excluded.
+8. Run media-unused audit separately. Use WordPress’s attachment-delete owner only
+   after excluding references in Elementor JSON, Voxel fields, options, usermeta, CSS
+   and custom tables, and accounting for file deletion and recovery.
 9. For Action Scheduler/WooCommerce or other queue tables, use owner commands/APIs and
    retention policies; never generic age-based SQL against pending/failed jobs.
 
@@ -176,8 +188,8 @@ re-counted against the frozen manifest.
    for large infrequently needed options after proving request-path ownership.
 2. Recount affected comments and taxonomies with WordPress APIs; do not trust stale stored
    term counts after direct relationship cleanup.
-3. Clear targeted plugin caches first. Use `wpdev purge`/repository cache helpers for broad
-   invalidation; record shared-cache or multisite blast radius.
+3. Clear targeted owner caches first; use the discovered cache owner for approved
+   broad invalidation. Record the shared-cache or multisite scope.
 4. Regenerate Voxel indexes, Elementor CSS/assets, rewrite rules, and plugin caches only
    when their source data changed.
 
@@ -187,22 +199,20 @@ re-counted against the frozen manifest.
 
 **Entry:** Application-level verification passes after cleanup.
 
-1. Confirm target table engines. Transaction rollback protects InnoDB DML, not
-   nontransactional engines or implicit-commit maintenance statements.
-2. Run `wpdev wp <site> db check` and inspect every table result.
-3. Use `ANALYZE TABLE`/owner tooling when optimizer statistics need refresh.
-4. Run `db optimize` only during the approved maintenance window; expect InnoDB rebuild,
-   temporary disk use, metadata locks, and no guaranteed proportional file shrink.
-5. Keep `ANALYZE`, `CHECK`, `OPTIMIZE`, and `REPAIR` outside rollback-dependent cleanup
-   transactions because MySQL may commit implicitly.
-6. Run repair only for reported corruption and only when storage engine supports it.
-   `REPAIR TABLE` is not routine InnoDB cleanup.
+1. Use an audited database maintenance operation for the exact scope. Confirm table
+   engines and separate read-only integrity checks from statistics refresh, optimize,
+   and repair. If an operation is unsupported, leave it blocked.
+2. Only perform approved lock-taking maintenance in the maintenance window. An
+   InnoDB rebuild needs temporary disk and metadata locks; it does not guarantee
+   proportional space savings. Repair only confirmed corruption on a supported engine.
+3. Keep maintenance statements outside cleanup transactions: they can implicitly
+   commit. Transaction rollback protects InnoDB DML, not nontransactional tables.
 
 **Exit:** Database check passes; optional maintenance completed without application drift.
 
 ## Phase 10 — Verification, Rollback, And Report
 
-**Entry:** All approved mutations and maintenance complete.
+**Entry:** Approved operations have completed or been explicitly recorded as blocked.
 
 1. Re-run every baseline count/query and produce before/deleted/after totals per manifest
    item. Zero is required only where the manifest says zero is valid.
@@ -213,9 +223,10 @@ re-counted against the frozen manifest.
 4. Compare logical rows removed separately from physical storage reclaimed.
 5. Roll back when behavior, ownership, counts, generated assets, queues, or logs diverge.
 6. Record excluded unknowns, concurrent residue, backup/restore command, commands run,
-   SQL hashes, final counts, and follow-up owner work.
+   verification evidence, final counts, and follow-up owner work.
 
-**Exit:** Cleanup is evidence-complete, behavior-preserving, and independently reversible.
+**Exit:** Verified operations have complete evidence and a proved recovery path. Report
+unsupported categories as incomplete; do not count them as cleaned.
 
 ## Production Database Push Safety
 
@@ -233,9 +244,9 @@ separate mutation gate rather than a transport detail:
 3. After import, run serialized-safe replacement across every table for the full local URL,
    HTTP variant, and bare local domain. Require exact remote `siteurl`/`home` values and an
    all-table dry-run leftover count of zero.
-4. Re-run production hardening after the database overwrite: remove development users and
-   their public profiles, use `$wpdb->users` rather than a literal `wp_users` table, and
-   prove temporary hardening scripts were removed.
+4. Re-run production hardening as separately scoped owner operations after import.
+   For development accounts and profiles use [curation](curation.md), including
+   linkage, dependency and deletion gates. Missing owner support blocks release.
 5. Record the last pre-import safety backup, database check, zero-leftover result, canonical
    URLs, deleted-user read-backs, cache purge, and browser smoke evidence in the handoff.
 
@@ -243,7 +254,7 @@ separate mutation gate rather than a transport detail:
 
 - No current backup or restore command.
 - Unknown owner, multisite scope, or object domain.
-- Direct SQL proposed where a supported owner API exists.
+- No audited owner operation preserves the approved scope, validation and recovery.
 - Candidate count changes between approval and mutation without re-approval.
 - Active writes, imports, queues, or cron can race cleanup.
 - Verification proves only row counts, not Voxel/Elementor/application behavior.

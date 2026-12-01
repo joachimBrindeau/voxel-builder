@@ -127,13 +127,10 @@ advisory.
 
 ## CLI recipe
 
-1. Create or reparent through [`../../workflows/cpt-lifecycle.md`](../../workflows/cpt-lifecycle.md)
-   and [`../../workflows/curation.md`](../../workflows/curation.md); do not invent create command.
-2. Configure title/meta through [`../../workflows/settings.md`](../../workflows/settings.md#route-m--metadata).
-3. Configure two schema variants through [`../../workflows/settings.md`](../../workflows/settings.md#route-s--schema).
-4. Backfill parent URIs after parenting whole branch through
-   [`../../workflows/settings.md`](../../workflows/settings.md#route-c--crawl--permalinks).
-5. Validate rendered schema and URL; no live mutation occurs from this reference.
+Follow [Geolocation Phases 2–4](../../workflows/geolocation.md#phase-2--build-geo-child)
+for the record write, Route M/S/C wiring and browser evidence. The geo-child is
+an existing CPT's record, not a new type. Keep URI reconciliation scoped to the
+approved subtree.
 
 ## Per-geo-page completion checklist
 

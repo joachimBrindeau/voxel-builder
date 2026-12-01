@@ -2,7 +2,13 @@
 
 How to migrate an existing page/template off legacy Elementor V3 (`container` + `heading`/`text-editor`/`button`/`counter`/`nested-accordion`) onto the elementor-framework's EF V4 atomic widgets — **aggressively consolidating** into composite EF widgets while **losing zero data**.
 
-This is distinct from [`audit.md`](audit.md) (find problems) and [`build.md`](build.md) (greenfield build). Migration mutates EXISTING `_elementor_data`, so the [`behavior-contract.md`](../references/verification/behavior-contract.md) gate applies and verification is mandatory.
+Pick this route for conversion of an existing region in place, not for general EF
+edits or a named donor copy ([site port](site-port.md)). A port that must also convert
+legacy nodes carries forward this workflow's preservation and zero-legacy checks; if
+in-place conversion is separately requested, route that task here. The
+[Behavior Contract](../references/verification/behavior-contract.md) applies to
+existing `_elementor_data`; conversion requires production information coverage and
+runtime verification.
 
 ## The Iron Law
 
@@ -43,7 +49,7 @@ The contract is "every information unit the visitor sees on production either ap
 A native replacement is not a widget rename. Inventory and translate the feed's complete active behavior before mutation:
 
 1. Resolve the active CPT-specific filter rows only. Convert supported terms to exact set membership, switchers to checked/unchecked predicates, explicit orders to canonical `ef-sort-item-rows`, and Voxel's implicit default to explicit `@post(:priority) desc` then `@post(:id) desc`. `latest` requires `@post(:date) desc` plus the descending ID tie-break. Unknown active filters/orders, offsets, exclusions, priority windows, manual rows, or unsupported pagination block the migration.
-2. Store query predicates as authored tags in canonical `ef-filter-item-rows`; the runtime hashes/registers them. Before page mutation, register and build the actual runtime filter index (`ef_filter_hash_tag()` / `ef_filter_index_backfill_batch()` path), then execute the same `ef_loop_query_*` resolver used by `LoopController` in a fresh request and compare the complete ordered ID set with Voxel's source query. A populated legacy screenshot does not prove the native query is ready.
+2. Store query predicates as authored tags in canonical `ef-filter-item-rows`. Before page mutation, use the discovered filter-index owner to prepare and verify the authorized scope. Require a fresh query through the same resolver as `LoopController` and compare its complete ordered ID set with Voxel's source query. PHP helper names identify implementation owners, not manual preparation commands. Block replacement if index or query proof is unavailable.
 3. Give repeated cards a dedicated feed-owned `ef-wrapper`. Never copy feed columns onto the section parent: a non-paged template loop dissolves through `display:contents`, so parent ownership flattens cards beside headings/content siblings and corrupts hierarchy. Assert the parent subtree and sibling geometry remain unchanged.
 4. Resolve effective responsive defaults, not raw stored keys alone. Preserve desktop/tablet/mobile tracks and feed gaps on the dedicated owner. A Voxel `ts-feed-nowrap` feed becomes an outer native `ef-wrapper` carousel containing the inner template loop; preserve visible item count, controls, autoplay, and interval. If runtime capability differs, record an `observable_delta` and follow the Behavior Contract approval path.
 5. Preserve the no-results message. `load_more` is Ajax pagination while `_ef_loop_initial` is all-items disclosure: do not call them exact equivalents. Either use native server pagination, or record the semantic/performance delta, keep the loop unlimited, store the initial count, and validate on a fixture with more items than the initial window.
@@ -123,7 +129,8 @@ Collapse a whole functional region into the single purpose-built EF widget — d
 
 **Entry:** Site, post id, role, and representative production URLs are known.
 
-1. Run codegen/check, export the source, dump the full tree, and snapshot/prune revisions.
+1. Run codegen/check and capture the current source tree, exact writer preimage
+   and restore evidence under [core rule 6](../references/core/rules.md).
 2. Capture the Behavior Contract and production rendered text for complete, sparse, and
    typical records using the browser reference.
 3. Inventory every visible information unit, dynamic tag, link, visibility rule, and
@@ -136,17 +143,17 @@ manifest exist.
 
 **Entry:** Phase 0 rollback/baselines exist.
 
-1. Preview, then apply the idempotent structural migrators:
-   ```bash
-   wpdev elementor:migrate:main <site>
-   wpdev elementor:migrate:main <site> --fix --yes
-   wpdev elementor:migrate:containers <site> --post <id>
-   wpdev elementor:migrate:containers <site> --post <id> --fix --yes
-   ```
-2. Lint and screenshot the skeleton before content consolidation.
+1. Prepare a **local candidate** for the exact target region. Use the structural
+   migrators as reference. If discovery warrants an approved CLI read exception,
+   use `elementor:migrate:main` or `elementor:migrate:containers` with
+   `--post <id> --fix --dry --out <scratch-file>` for a preview artifact. Compare
+   their inputs and outputs before composing the transforms. Keep the live
+   baseline intact until the guarded apply.
+2. Validate the new wrapper shapes offline and compare retained child IDs and
+   settings against the production information manifest.
 
-**Exit:** Root/main and containers use valid EF wrappers; child content remains present; the
-intermediate tree is lint-clean and visually captured.
+**Exit:** The candidate maps root/main and containers to valid EF wrappers and
+retains children for consolidation. No live tree has changed.
 
 ### Phase 2 - Plan With Preservation Gate
 
@@ -166,25 +173,27 @@ and the computed gate is green or explicitly approved on the exception path.
 
 **Entry:** Phase 2 gate is open.
 
-1. Partition 5-10 homogeneous section/widget leaves per `voxel-widget-builder` build batch.
-2. Give each leaf its Blueprint rows, source node ids, current settings, and authoritative
-   schema/dump. Require one envelope per leaf; workers never import.
-3. Validate bounded waves, retry rejected leaves at most twice, and keep passing siblings.
-4. Assemble replacement subtrees by node id and import once with `--save`.
+1. Run `voxel-widget-builder` build leaves through [Bounded Atomic Dispatch](../references/core/parallel-dispatch.md)
+   Phases 1–3. Give each leaf its Blueprint rows, source node IDs, current settings and
+   authoritative schema/dump. Require its own envelope; workers never import.
+2. Assemble replacement subtrees by node ID. Use [card action rules](card-actions.md)
+   as payload guidance, not as a second writer.
 
-**Exit:** Every planned leaf is represented exactly once; the assembled tree is imported,
-read back, lint-clean, and CSS-regenerated.
+**Exit:** Every planned leaf is represented exactly once in the local candidate.
 
 ### Phase 4 - Deduplicate And Normalize
 
-**Entry:** Phase 3 read-back passes.
+**Entry:** Phase 3 candidate is complete and the preservation Plan is approved.
 
 1. Remove only strict-subset legacy duplicates, empty orphan wrappers, and approved style
    residue. Preserve the more complete information-bearing source.
-2. Apply removals in one id-keyed transform, then read back and lint again.
+2. Validate the candidate and require zero unapproved legacy nodes in scope. Apply
+   once through the [guarded document owner](../references/core/command-surface.md#write--verify)
+   with the reviewed preimage and required native effects, or leave apply blocked.
+3. Read back the written region and retained paths against the reviewed candidate.
 
-**Exit:** No duplicate information surface or empty wrapper remains; no production
-information unit was silently lost.
+**Exit:** The exact target delta reads back without unapproved legacy nodes or
+silently lost production information.
 
 ### Phase 5 - Independent Verification
 
@@ -201,11 +210,13 @@ failed/blocked with rollback evidence.
 
 ## Verification gates (every batch — mandatory)
 
-1. `wpdev elementor:lint <site> --post <id>` → **0 findings** (`unknown-prop`/`type-mismatch` block).
-2. `wpdev rebuild <site> --only purge` (LiteSpeed + Elementor CSS).
+1. Obtain live per-document lint from the discovered owner → **0 findings**.
+2. Verify required [save, CSS and cache effects](../references/core/elementor-document-save.md#full-tree-import-and-save-verification).
 3. Browser ([`rules.md`](../references/core/rules.md) rule 7, tool surface [`browser.md`](../references/verification/browser.md)): the `agent-browser` CLI — `screenshot --full` (read it) + the layout-assertion `eval --stdin` block + these migration-specific assertions (run inside the same `eval` block or via follow-up `get`/`eval` calls):
    - **No tag leakage**: `get text body` contains no literal `@tags(`/`@post(`/`@author(`/`@site(`.
-   - **Feeds present**: `get count` of `ts-post-feed` unchanged from before the migration.
+   - **Feeds preserved**: retained `ts-post-feed` counts/settings match the baseline;
+     approved native replacements satisfy the lossless replacement contract above,
+     including the complete ordered membership rather than a legacy widget count.
    - **Columns**: horizontal sections render as multi-track grids (the layout block's `grid` field has N tracks) — and inner wrappers don't inherit the parent grid.
    - **Expected text** renders for each migrated cluster.
    - **Accordion caveat**: `innerText` EXCLUDES collapsed `<details>` content — assert accordion questions/answers with `textContent`, not `innerText`, inside the same `eval` block, or they read as missing (false negative).
@@ -240,6 +251,5 @@ anchor-dependency checks. Preserve tags independently and keep `_title` out of E
 - **Rebuilding a `ts-*` widget** instead of splicing it verbatim — one wrong feed binding empties the feed. Always copy the whole live node.
 - **Synthesizing `$$type` envelopes from memory** — always copy from a golden node on the same page.
 - **Editing content WITHOUT an Improvements-log entry.** Improving copy is encouraged by the Iron Law — but every typo fix, rewrite, or removal MUST get an `improvement:`/`removed:` line in the §2d Improvements log so the operator sees it at §2g and the migration-preservation criterion doesn't read it as a silent drop. The forbidden move is the *silent* edit, not the edit. **Dynamic-tag EXPRESSIONS are the one exception** — preserve them byte-for-byte (`@tags()…@endtags()`, `@post(…)`, transforms) unless the improvement is explicitly to swap which field is read, which itself needs an `improvement:` line.
-- **Sequential per-section dispatch** — fan out all sections at once (atomic scope = one section each): a Workflow `parallel()` leg under multi-agent opt-in, or a single-message Agent dispatch as the fallback. Looping the sections one at a time costs N× wall-time for zero correctness gain.
 - **Skipping the screenshot** because lint passed — lint can't see a collapsed layout or a feed that silently returns zero.
 - **Deleting a "duplicate" without confirming subset** — verify the removed node's data is fully contained in the kept node first.

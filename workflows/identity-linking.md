@@ -13,7 +13,7 @@ Required reference: [`../references/voxel/sameas-identity-links.md`](../referenc
   identity links for one record or every published record in a CPT.
 - Audit an existing `sameAs` field for ambiguity, broad matches, duplicates, or
   broken canonical URLs.
-- Add the canonical URL-only repeater before an identity backfill.
+- Backfill identity values after any separately authorized CPT-definition prerequisite.
 
 ## When NOT to Use
 
@@ -28,7 +28,9 @@ Required reference: [`../references/voxel/sameas-identity-links.md`](../referenc
 
 1. Read `wpdev voxel:fields <site> --type <cpt>` and representative
    `wpdev voxel:data <site> --id=<id>` output. Confirm the real repeater key and
-   URL subfield. New fields use canonical `sameAs` + required `url` only.
+   URL subfield. If missing, request a [CPT repair](cpt-repair.md) prerequisite for the
+   canonical `sameAs` repeater with required `url` only; resume with live definition
+   read-back. A schema-only request routes there without starting identity research.
 2. Inventory every in-scope published record with stable id, title, permalink,
    entity type/context, current `sameAs`, and available source rows. Capture zero
    result proof when the scope is empty.

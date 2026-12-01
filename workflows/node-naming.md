@@ -102,8 +102,9 @@ an explicit safe outcome. A blocked node remains visible in the coverage ledger.
    not arbitrary array/object conversion. Do not apply EF marker-writing
    helpers to native-only documents. Pre-existing schema debt can block
    a strict apply: report it rather than silently normalizing unrelated content.
-   When supported helpers cannot meet the name-only contract, use a reviewed PHP writer
-   through `elementor:mutate`, never an ad-hoc database update. Require the runner lock,
+   Use the [guarded document owner](../references/core/command-surface.md#write--verify).
+   A CLI exception needs explicit approval and the same guarantees; block when no
+   eligible writer can preserve names-only semantics. Require the runner lock,
    site/document/type/status identity, exactly one metadata row, fresh raw SHA256,
    object-preserving JSON decode, approved naming-cell-only changes, durable private
    raw backup, CAS update and exact readback. Native `_title` and

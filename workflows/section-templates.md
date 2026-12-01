@@ -1,7 +1,10 @@
 # Section Template Extraction And Sanitization
 
 Turn one live EF section into a reusable `template.json` + `meta.yml` store entry. The
-template is a starting tree; current schema SSOT always wins when reused.
+template is a starting tree; current schema SSOT always wins when reused. The store
+package is the requested output. Reusing an existing store entry on a live page goes
+to its tree owner (normally [build](build.md)); copying a named live donor for a
+particular target adaptation goes to [site port](site-port.md).
 
 ## Entry Criteria
 

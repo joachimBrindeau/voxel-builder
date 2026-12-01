@@ -1,8 +1,15 @@
 # Command surface
 
-The `wpdev` CLI is the source of truth for everything Voxel- and Elementor-related in this workspace. The plugin's slash commands and subagents shell out to these CLI commands — they do not duplicate logic. Keep this reference open while building.
+Shell examples in this skill identify operations, not the default transport or permission to execute them. Apply the routing below to every site operation, including reads and delegated work.
 
-> **Drift audit** — for the structured map of every wpdev verb in our namespaces (surfaced / surface-pending / out-of-scope / defer), see [`wpdev-coverage.md`](wpdev-coverage.md). Add a row there whenever you wire up a new verb here.
+## wpdev MCP vs CLI
+
+1. **Discover both surfaces.** List connected servers and inspect their tool schemas in this session. On workspace `wpdev` MCP, use `config_show` to confirm the workspace, `site_list` for local sites (or `remote_list` for configured remotes), and `site_capabilities` for a local site's live REST routes and registered abilities. On the matching site's Lean Bridge MCP, inspect its advertised tools and abilities; use `mcp-adapter-discover-abilities` and `mcp-adapter-get-ability-info` where exposed. Match the exact site, environment and authorized identity before choosing a tool. A workspace catalog, generated surface, truncated listing or another session's connection does not prove what the target site exposes or permits. If discovery fails, distinguish a connection problem from missing capability, permission denial or application failure; reconnect and rediscover when appropriate.
+2. **Choose the native owner.** Prefer a discovered structured MCP tool on either surface that preserves the operation's semantics and safeguards. For local REST, discover the route with `site_capabilities` before using `site_rest_call`: native WordPress permissions and argument validation still apply. Writes require an explicit authorized `userId > 0` and `confirmed: true`. For an audited command without a matching structured tool, use `command_search` → `command_describe` → `command_execute` only if `transport.allowed: true`, with the described typed arguments. For example, `elementor:icon-search` is an eligible catalog lookup. A catalog entry is not execution permission.
+3. **Keep the gates when repeating MCP calls.** Freeze target IDs and reviewed deltas. Before each mutation capture owner preimages and guarded recovery evidence; for risky local work also use `local_db_backup` where exposed. Preserve preview/validation, stale-edit checks at the writer, approvals, native side effects, and batch-wide preflight or recovery when required. Repeat supported single-target calls only with those gates: verify each owner's readback before advancing and track completed, failed and pending IDs. Lack of a bulk tool alone is not a CLI exception; repetition cannot supply atomicity or a missing write-time guard. On a refusal or ambiguous result, stop affected writes and reconcile through the owner before retrying or recovering. A confirmation flag or headless auto-approval is not operator authorization. Do not use headless runs to satisfy a human approval gate. Log the server, site, tool, target and observed result without credentials.
+4. **Name the gap.** If neither surface nor a safeguarded sequence can complete a step, state the missing capability and propose a typed tool at the owning API, or leave the step blocked. An audited CLI-only operation is a separate, scoped exception requiring explicit user approval before execution, including reads; retain its original gates. A denied command stays denied in MCP. Keep policy, permissions and validation intact: raw WP/PHP, direct SQL or meta writes, another server's generic query tool, and browser eval are not substitutes. Switching surfaces must not bypass a refusal or an approval gate.
+
+Connection, protected identities and missing-tool repair: the WordPress workspace's `docs/agents/mcp-workflow.md`. The skill's [coverage map](wpdev-coverage.md) tracks documented CLI verbs, not live MCP availability; add a row there when wiring a new verb.
 
 ## CPT introspection
 
@@ -21,16 +28,101 @@ wpdev rebuild <site> --only reindex [--recreate] # reindex all Voxel CPTs in one
 wpdev voxel:cache  <site> clear                # invalidate Voxel's cached blueprint copy
 wpdev voxel:backfill-authors <site>            # restore stale or missing post_author values
 wpdev voxel:settings <site> ensure-field --type <cpt_key> --fieldKey icon --fieldType icon --label Icon --dry  # provision/check a CPT icon field
-wpdev voxel:settings <site> get [<path>] --json          # read voxel:post_types (all, or a dot/slash path e.g. "<cpt>/fields")
+wpdev voxel:settings <site> list --json                  # inventory Voxel-managed CPT keys
+wpdev voxel:settings <site> get <path> --json             # explicit CPT or dot/slash path required, e.g. "<cpt>/fields"
 wpdev voxel:settings <site> set "<cpt>/<nested-field-path>/<attribute>" --value='<json-scalar>' --dry # nested scalar; replace --dry with --yes to apply
 wpdev voxel:settings <site> delete <path>                # remove a path
 ```
 
-`voxel:field-schema` owns top-level field merges: scope one CPT/key, keep update-only mode, and never include nested `fields`/`subfields` arrays. `voxel:settings set` owns nested scalar attributes; `<nested-field-path>` repeats `fields/<resolved-index>` for every repeater depth. Resolve each index from live keys before dry-run and apply. Validate identifiers, pass argv-safe JSON scalars (never `eval`/concatenate candidate commands), and abort on concurrent option drift. Both writers safely re-encode `voxel:post_types`; back up first and never replace them with raw option/SQL writes. Metadata workflow: [`field-metadata.md`](../../workflows/field-metadata.md).
+Use `voxel_status` for native post-type inventory (filter by `managedByVoxel`), `voxel_fields` for field definitions, `voxel_post_data` for record values and `voxel_templates` for template assignments. Inventory is not the index-health report from `voxel:status`. The `voxel_reindex` tool rebuilds index rows for one type or all managed types using the existing tables; it does not recreate the column set after a filter-schema change. `voxel_assign` changes template roles, not record fields.
+
+`voxel:config` is a read/preview-only CLI exception for exact configuration and
+validated CRUD intentions. Its `--apply` is closed, and generic MCP execution is
+denied; it is not a fallback writer.
+
+`voxel:field-schema` owns top-level field merges: for metadata edits, scope one CPT/key, keep update-only mode, and never include nested `fields`/`subfields` arrays. For authorized additions across managed types, use §Schema-only field provisioning below. `voxel:settings set` owns nested scalar attributes; `<nested-field-path>` repeats `fields/<resolved-index>` for every repeater depth. Resolve each index from live keys before dry-run and apply. Validate identifiers, pass argv-safe JSON scalars (never `eval`/concatenate candidate commands), and abort on concurrent option drift. Both writers safely re-encode `voxel:post_types`; back up first and use the owning writer. Metadata workflow: [`field-metadata.md`](../../workflows/field-metadata.md).
+
+## Exact field replacement
+
+Use a typed writer that replaces one existing field and compares the reviewed
+field preimage at write time. A merge retains removed keys; a whole-CPT upsert
+can overwrite unrelated concurrent edits and is not a substitute.
+
+If discovery finds no matching MCP writer, the scoped CLI exception (approval
+required) is `wpdev voxel:field-schema <site> --key=<field> --cpts=<one-cpt>
+--replace --expected=<sha256> --patch='<complete-definition-json>' --dry-run`.
+The definition must include the matching `key`. Hash the current typed field
+using the writer's encoding (`wp_json_encode` with unescaped Unicode/slashes,
+original key order); do not hash a pretty-printed, sorted or associative export.
+Require the exact preimage, approved replacement and rollback candidate before
+preview. Apply by dropping only `--dry-run`; a stale hash blocks the write.
+
+The CLI passes the replacement as JSON text and decodes non-associatively.
+Qualify the real transport on an authorized disposable fixture with empty
+objects, empty lists and numeric-key maps before relying on shape preservation.
+Read back the complete typed CPT, compare against only the approved field delta,
+and verify native field sanitization. For a separately authorized rollback use
+the original field as replacement with the observed candidate field hash;
+never restore the whole CPT over unrelated edits. Block if any guard is missing.
+
+## Schema-only field provisioning
+
+Use with CPT repair when adding a field to existing managed types. Keep
+record backfill and template bindings separate from the definition change.
+For a requested repeater matching another managed type, copy its complete live
+field definition (including children and row labels). An already-present field
+must equal the intended definition exactly or block the batch; a subset match
+in a merge preview is not proof. Verify live child sanitization and both owning
+configuration panels without saving unrelated UI state.
+
+Freeze the managed type set, not every result from `\Voxel\Post_Type::get_all()`:
+the latter includes detected WordPress and internal types. The CLI examples below
+identify the managed registry operations; discover matching MCP coverage first.
+If an approved CLI export is large, redirect its output directly to scratch:
+piped subprocess stdout can truncate near 8 KiB despite exit zero. Incomplete
+JSON is a failed export, not a baseline.
+
+1. Back up the database, inventory the managed keys (`voxel:settings list --json`)
+   and export each full target (`voxel:settings get <cpt> --json`). Report unmanaged
+   pages separately; adding fields does not enroll them. Inspect key collisions,
+   ordering and step access before writing.
+2. For an optional plain-text hook, use native `text`, not `texteditor`. A minimal
+   French patch is `{"type":"text","label":"Accroche","required":false}` for key
+   `hook`; add length constraints only when the content contract requires them.
+3. Preview the frozen set and require exact CPT coverage and zero conflicts before
+   any write. CLI preview (approved exception only): `wpdev voxel:field-schema
+   <site> --key=hook --patch='<definition>' --cpts=<frozen-comma-separated-keys>
+   --refuse-conflict --dry-run`. Review field order and UI step access; the default
+   insert is after the first UI step. For batch apply require a writer that checks
+   the reviewed target preimages and refuses the entire batch before persisting
+   any target on conflict. The current CLI can persist non-conflicting targets
+   before reporting a conflict, even with `--refuse-conflict`; never drop
+   `--dry-run` on that batch. A separately approved single-CPT insertion may use
+   `--refuse-conflict` only if its shape, scope and write-time safeguards meet the
+   reviewed requirement; otherwise block. A single-target loop is not batch safety.
+4. Compare complete typed readbacks against baseline plus only the approved delta.
+   Itemize extra drift by exact path and preserve it; do not claim whole-config
+   equality or attribute drift to another actor without evidence. Instantiate each
+   new field through live Voxel and exercise its sanitizer without persisting probe
+   content: plain text must turn `<b>Accroche</b>` into `Accroche`. Repeat the
+   dry-run and require zero inserts or updates.
+5. Purge through the discovered `cache_purge` tool if it matches the authorized
+   scope, then follow each actual “Edit with Voxel” link from the managed-types
+   screen in an isolated authenticated browser. Preserve
+   all query parameters: profile configuration can require `post_type=profile`
+   alongside `page=edit-post-type-profile`; guessed routes can deny access. Open
+   Fields and confirm label, type and key. If a locator opens the wrong row, inspect
+   the exact `.field-name` and current rectangle before another click, then verify
+   the panel's disabled key before touching controls. Avoid unrelated saves during QA.
+
+Completion: every frozen target has exactly one runtime-compatible field, the next
+dry-run is a no-op, and each owning configuration UI displays it. Report target
+names/counts, verification, unrelated drift and whether values remain unpopulated;
+schema-only acceptance does not require inventing public text or saving articles.
 
 ## Voxel Index_Table — PHP API
 
-`wpdev rebuild <site> --only reindex` reindexes every Voxel-managed CPT in one pass, and `--recreate` rebuilds each index table's column set from the current filter graph before reindexing — so column-schema changes (after a blueprint adds/removes search filters) are handled by `--recreate`, no longer requiring a manual call. The underlying `\Voxel\Post_Types\Index_Table` API is still documented below for direct/manual use (and for understanding what `--recreate` does). Source: `wp-content/themes/voxel/app/post-types/index-table.php` (line numbers below).
+`wpdev rebuild <site> --only reindex --recreate` rebuilds column sets from the current filter graph before reindexing. The underlying `\Voxel\Post_Types\Index_Table` API below is for tracing or implementing the typed owner, not a manual execution route. Source: `wp-content/themes/voxel/app/post-types/index-table.php` (line numbers below).
 
 Access pattern: `$pt = \Voxel\Post_Type::get( '<key>' ); $pt->index_table->...`
 
@@ -80,16 +172,7 @@ wpdev elementor:icon-search "external link" [--category "UI actions"] [--limit 1
 wpdev elementor:icons <site> [--unique] [--library ms] [--json] # icon values across all stored Elementor data, including templates
 ```
 
-## wpdev MCP vs CLI
-
-The workspace `wpdev` MCP server and the `./wpdev` CLI expose the same audited command registry; the MCP adds authentication, per-tool approval and policy gates on top. Rules for any agent session, local or hosted (LobeHub connector, Codex device):
-
-1. **Discover before executing.** `command_search` → `command_describe` → `command_execute` only when the description reports `transport.allowed: true`. Most `elementor:*` / `voxel:*` verbs are deliberately **not** MCP-executable; a denied verb stays denied. Do not route the same operation through SQL, raw WP/PHP, a generic database tool, or browser eval.
-2. **Prefer the structured tools** when one exists for the operation, because they carry their own schemas and read-back: `elementor_tree`, `elementor_export`, `elementor_pages`, `elementor_templates`, `elementor_import`, `elementor_create`, `elementor_rename`, `voxel_status`, `voxel_fields`, `voxel_post_data`, `voxel_templates`, `voxel_assign`, `voxel_reindex`, `schema_catalog`/`schema_get`/`schema_preview`/`schema_set`, and the `qa_*` tools for isolated QA environments. Icon search is a permitted `command_execute` command (`elementor:icon-search`), not a separate structured tool. In interactive LobeHub chat, writes marked `needs_approval` pause for a human; preview or plan first, then ask. Headless `lh task run` and scheduled runs auto-approve those tools, so do not use headless runs for write-capable tasks that require human approval.
-3. **CLI-only verbs** (`elementor:dump`, `elementor:lint`, `elementor:revisions:prune`, `voxel:apply-content`, `voxel:cards`, codegen, migrations and every other `transport.allowed: false` command) run through the connected device's shell from the checkout root as `./wpdev <verb>`, under that runtime's own approval mode. Never paste them into `command_execute`.
-4. **Read raw `_elementor_data`, not editor state.** `elementor:tree` / `elementor_tree`, `elementor:dump` and `elementor:export` / `elementor_export` read stored data without the Elementor runtime; `elementor:import --save` is the write path when editor-equivalent save effects are required. There is no separate editor-side MCP in this workflow.
-
-Canonical contract, including missing-tool repair and the rule against widening eligibility guards: `docs/agents/mcp-workflow.md` in the WordPress workspace.
+For saved data, discover `elementor_pages` or `elementor_templates` for inventory, `elementor_tree` for summaries and `elementor_export` for the complete parsed stored tree. The export does not return editor drafts or exact raw storage bytes for compare-and-swap (CAS). For a widget snapshot, locate its subtree in the complete export; a flat inspection dump is not an import candidate.
 
 ## Build-time scaffolds
 
@@ -99,13 +182,15 @@ wpdev voxel:create   <site> <key> [--label <Label>]                             
 wpdev voxel:assign   <site> --role <role> [--type <key>] --template <id> [--unset] [-y] # assign (or --unset) template to role
 ```
 
-## Revisions (mandatory before non-trivial modification — see [`rules.md`](rules.md) rule 6)
+## Revisions
 
-```bash
-wpdev elementor:revisions:prune <site> --post <id> --dry   # count what would be deleted
-wpdev elementor:revisions:prune <site> --post <id>         # snapshot + delete
-wpdev elementor:revisions:prune <site>                     # global prune (all Elementor posts)
-```
+Capture the current document and guarded restore evidence for edits under
+[core rule 6](rules.md). Retention pruning belongs to separately authorized
+[database cleanup](../../workflows/database-cleanup.md). Its CLI preview is
+`wpdev elementor:revisions:prune <site> --post <id> --dry`; apply deletes that
+document's revisions and autosaves, so it cannot satisfy selective retention.
+`elementor:revisions:restore` writes a selected snapshot to the current document,
+not back into WordPress revision history; apply only through guarded recovery.
 
 ## Audit (read-only)
 
@@ -120,30 +205,51 @@ wpdev voxel:status        <site>                                     # CPT index
 
 ## Content writes
 
-```bash
-wpdev voxel:data <site> --id=<id>                                      # Voxel field values plus core.post_title/post_excerpt/post_content
-wpdev voxel:set-field <site> --id=<id> --set='{"field":"value"}'     # single-field path; title→post_title, description→post_content; reindexes by default
-wpdev voxel:apply-content <site> --manifest /tmp/content.json --rollback /tmp/rollback.json       # manifest preflight/dry run
-wpdev voxel:apply-content <site> --manifest /tmp/content.json --rollback /tmp/rollback.json --yes # apply; saves rollback, read-backs/reindexes each row, auto-rolls back failures
-wpdev rebuild <site> --only purge                                      # once after whole content batch
-```
+Use `voxel_fields` to resolve field definitions and `voxel_post_data` for one known record's shaped Voxel values and `core` title, excerpt and content. Relation and taxonomy values can be expanded for reading; use the discovered write schema, not the readback object, to construct mutations. Registered post-meta overlays need their own presence/value evidence; the Voxel record read is not an arbitrary meta export.
 
-Use `voxel:apply-content` after candidate validation for multi-record content. Each manifest record needs `id`, `expectedBeforeSha256`, `post_excerpt`, and `fields`; aliases `title` and `description` route to core columns. Omit `--yes` first: expected SHA mismatch aborts before write. `--rollback` is required for apply and stores originals for automatic all-row rollback on failure. Use `voxel:set-field` for one record/field. `wpdev wp <site> post update` is fallback or explicit core-key path, not required for aliases. Never raw `wp eval`/meta/SQL writes.
+Discover a writer that owns the exact field, relation, overlay or core column. A generic REST post update is not equivalent to a Voxel field writer: prove native validation, stale-edit protection, per-record readback and required reindex/cache effects before substituting it. Repeat supported MCP edits when the release gates allow it. If the required before-hash, field semantics or recovery is unavailable, report that gap as above; do not split a guarded release into unguarded writes.
+
+| Operation (CLI form only after explicit exception approval) | Owner contract |
+|---|---|
+| `wpdev voxel:set-field <site> --id=<id> --set='<json>' --yes` | Narrow single-record edit through the Voxel field API, registered post-meta schema or explicit `post_title`, `post_content`, `post_excerpt`. Native `title`/`description` fields map to core columns; same-key custom fields need not. Indexes by default, but has no expected-before input. `--yes` suppresses the prompt; it does not authorize the write. Confirm `Updated #<id>` and verify owner readback. |
+| `wpdev voxel:apply-content <site> --manifest <file> --rollback <new-private-path>` (preflight); add `--yes` to apply | Each row contains `id`, `expectedBeforeSha256`, `post_excerpt` and `fields`. Preserve the current excerpt when it is out of scope. Preflight all rows, then apply the exact reviewed manifest with a rollback bundle and per-record hash checks, readback and default indexing. `--prepare` derives current hashes without writing; use only with a candidate already reconciled to its current preimage. Recovery is guarded and non-atomic: local default attempts rollback only for observed candidate-state rows; remote recovery is manual. Reconcile unrecovered or ambiguous rows before retrying. |
+
+`voxel:set-field` can refuse a repeater subclass such as `ExtendedRepeaterField` because its check uses a class-name suffix. After a refusal, verify the record state and use a supported guarded repeater writer; the `voxel:apply-content` contract covers that subclass even for one row. Use [curation's field rules](../curation/cli-map.md#field-rules) for value shapes. Reconcile the whole batch before the authorized cache purge and rendered verification.
 
 ## Write + verify
+
+The workspace `elementor_import` tool overwrites a stored node array, reconciles and checks the filter-manifest revision, then flushes CSS. It does not run the CLI pre-write lint or the editor-equivalent save, take the CLI snapshot, or accept an expected baseline from the caller. Its storage-level compare checks the value at write time, not the preimage used to review the candidate. If the workflow requires review-bound CAS, a fresh export before importing is not a substitute.
+
+For an existing eligible local draft, discover `instruction_catalog` and `instruction_read` and follow `site-editor` if the server exposes the guarded draft branch. Keep the reviewed hash and request ID for status checks, and the server-issued receipt and after-fingerprint for separately approved restore. Otherwise name the missing guard or save effect. Use [`elementor-mutation-tools.md`](elementor-mutation-tools.md) for document validation and recovery details.
+
+Freeze the target document, owned paths and reviewed preimage. Select a discovered
+writer that checks that preimage at write time, preserves unrelated data and supplies
+required save effects and guarded recovery. If it cannot, leave apply blocked.
+See [MCP-first routing](#wpdev-mcp-vs-cli) before considering any CLI exception.
+
+Discover `cache_purge` for an authorized local site-wide purge, including Elementor CSS. Inspect its `flushed` layers for partial results. Track persistence, save, lint, derived manifests, cache effects and browser acceptance separately. A failure after persistence requires readback before retry or recovery.
 
 ```bash
 wpdev elementor:import <site> <id> <file>            # write _elementor_data from JSON (auto-snapshots first)
 wpdev elementor:import <site> <id> <file> --save     # ALSO run the editor-equivalent save (document migrations + CSS regen) — single-post FULL save path
 wpdev rebuild          <site> --only css             # site-wide: regenerate EVERY Elementor post's CSS file (css-only/bulk)
 wpdev elementor:lint   <site> --post <id>            # validates against the live schema
-wpdev elementor:revisions:restore <site> --post <id> # restore from snapshot taken by revisions:prune
 wpdev rebuild          <site> --only purge           # flush all caches (object cache, transients, Elementor CSS, page cache, Voxel)
 ```
 
-**Why the editor-equivalent save matters.** A direct `update_post_meta('_elementor_data', …)` (or any path that skips Elementor's save pipeline) leaves the per-post CSS file stale, leaves `_elementor_css` postmeta unrefreshed, and skips any pending document migrations registered on that post type. The editor's "Update" button runs `\Elementor\Plugin::$instance->documents->get($id)->save([...])` plus `\Elementor\Core\Files\CSS\Post::create($id)->update()`. For a single post, `wpdev elementor:import <site> <id> <file> --save` invokes both via the shared util — prefer it over a two-step import-then-save. For a site-wide CSS refresh across every Elementor post, `wpdev rebuild <site> --only css` regenerates each post's CSS file (and the full `wpdev rebuild <site>` includes this step).
+**Editor-equivalent save is a separate effect.** It runs document migrations and
+per-post CSS regeneration; a raw import or CSS flush does not exercise it.
+The CLI `elementor:import --save` also lacks a caller preimage; approval does
+not make it suitable for a guarded edit. On an explicitly authorized disposable
+fixture that needs no guarded replacement, inspect the save result as well as
+exit code: import can persist, print `Save reported an error`, and exit zero.
+Require exact readback and a successful save when needed. Use native enveloped
+`key`/`value` cells for `attributes` → `key-value` rows; repair native schema
+rejections at the owner without dropping labels or weakening validation.
 
-## Fix-loop mutations (snapshot first per rule 6)
+**Keep MCP update jobs in one server session.** `update_apply` job IDs are in-process state. A short-lived stdio client that closes immediately after apply loses the job and may interrupt work; preview, apply and bounded status polling must share the same live client/server. A new server returning `Unknown update job` is not evidence of successful completion.
+
+## Fix-loop mutations (snapshot first)
 
 ```bash
 wpdev elementor:strip:wrappers      <site> --fix --yes                                # redundant wrapper containers (any depth, incl. root) around ef-* widgets
@@ -157,13 +263,13 @@ wpdev elementor:migrate:loop-index  <site> [--post <id>] --fix [--dry] -y       
 wpdev elementor:migrate:main        <site> [--post <id>] --fix [--dry] -y             # root <main> container → clean ef-wrapper(tag=main)
 wpdev elementor:migrate:containers  <site> [--post <id>] --fix [--dry] -y             # legacy container → ef-wrapper (tag from html_tag; cols=N×1fr when horizontal)
 wpdev elementor:loop-filter         <site> --post <id> --loop "@site(loop_<key>)" [--post-type <key>] [--filters '{…}'] [--order <sort>] -y  # apply EF query-backed loop filter; --map for batch
-wpdev elementor:mutate              <site> <id> <mutator.php> [--fetch <url>] -y      # CANONICAL post-write repair: run a PHP mutator on _elementor_data → lint → CSS regen → purge → optional HTTP fetch
+wpdev elementor:mutate              <site> <id> <mutator.php> [--fetch <url>] -y      # audited CLI wrapper: mutate → lint → CSS regen → purge → optional HTTP fetch
 wpdev voxel:repair-options          <site> [--pattern "voxel:%"] --fix -y             # audit/repair double-slashed JSON in voxel:* wp_options (restores CPT registration when one or more CPTs silently vanish)
 ```
 
-The `migrate:main` / `migrate:containers` pair is the structural Phase 1 of [`migrate.md`](../../workflows/migrate.md) — run them before content consolidation. `--dry` previews when paired with `--fix`; omit `--fix` for a read-only diagnostic.
+The `migrate:main` / `migrate:containers` pair identifies the operations in structural Phase 1 of [`migrate.md`](../../workflows/migrate.md), before content consolidation. In the CLI forms, `--fix --dry` previews; omitting `--fix` gives a read-only diagnostic.
 
-`elementor:mutate` is the canonical single-post scripted-repair wrapper — prefer it over raw `wp eval-file` for any `_elementor_data` change, because it bundles the lint → per-post CSS regen → cache purge tail that a bare `eval-file` skips (without it the page renders stale). See [`build.md`](../../workflows/build.md) §Choosing the mutation tool for when to reach for it vs `elementor:import`.
+For scripted single-post repairs, preserve the guarded write, lint, CSS regeneration and purge tail described in [`elementor-mutation-tools.md`](elementor-mutation-tools.md#choosing-the-mutation-tool). An approved `elementor:mutate` CLI exception is not a transaction; later failures can follow persistence.
 
 ## Anchor + scalar repair (consumes `elementor:anchors` output)
 
@@ -188,7 +294,7 @@ wpdev elementor:ef:migrate <site> status                # show pending EF data-m
 wpdev elementor:ef:migrate <site> [run] [--from N] -y   # execute pending steps (run is default)
 wpdev elementor:ef:migrate <site> release-lock          # clear a stuck migration lock
 wpdev rebuild              <site> --only tokens         # sync EF design tokens → Elementor kit, clear CSS, purge cache (re-fire kit-color chain)
-# To reset a token override: edit/remove it in the EF Design Tokens admin page (or the ef_tokens option), then re-run rebuild --only tokens
+# For token overrides, use the owning EF token settings surface before token sync.
 wpdev elementor:ef:submissions <site> list              # enumerate form submissions with decoded fields
 wpdev elementor:ef:tool    <site> list                  # enumerate registered ops tools
 wpdev elementor:ef:tool    <site> run <slug>            # invoke one tool from migrations/tools/
@@ -210,10 +316,11 @@ wpdev elementor:fetch-flags [--tag v7.5.0] [--check]             # refresh flag-
 
 ## Schema (lean-seo)
 
+Discover `schema_catalog` and `schema_get`, then `schema_preview` for the exact target and a verified published subject (find candidates with `published_subjects`). Preview does not save. For a matching authorized write, `schema_set` validates and reads back one target, requires `confirmed: true`, and has no force override. Preserve unrelated properties and verify with `schema_get` and rendered JSON-LD. Use the workspace workflow above for contextual targets and verified isolated QA support.
+
 ```bash
 wpdev schema:get          <site> [<target>] --json      # read Schema Builder config(s); no config means no emitted fallback schema
 wpdev schema:set          <site> <target> @<file.json>  # write explicit @type or @graph config (validates before persisting)
-wpdev schema:set          <site> <target> @<file.json> --force   # bypass validation warnings
 wpdev schema:validate     <site>                        # static validation across all configured targets
 wpdev schema:validate-live <site>                       # live JSON-LD validation against rendered pages
                                                         #   gating step for CPT-lifecycle Phase 4
@@ -253,6 +360,4 @@ Empty/null children are pruned (no empty strings emitted); a node with only stat
 
 ## No generic fallbacks
 
-Priority for any Voxel/Elementor operation: **wpdev structured MCP tool > audited `wpdev` CLI verb > nothing else.** Generic Elementor REST, MySQL or WordPress MCP tools, `wp eval` writes and direct SQL are not fallbacks: they bypass the snapshot, lint, read-back and purge that the wpdev wrappers bundle. When no sanctioned path covers an operation, extend the wpdev CLI/MCP with tests (see §wpdev MCP vs CLI) and report the gap; do not improvise.
-
-Raw WP-CLI passthrough (`wpdev wp <site> ...`) and site/remote/db/backup ops live in [`wpdev-ops.md`](wpdev-ops.md), not here. This file stays scoped to Voxel/Elementor/lean-seo command surfaces.
+See [`wpdev-ops.md`](wpdev-ops.md) for site, remote, database and backup operations; the [MCP-first routing above](#wpdev-mcp-vs-cli) applies there too.

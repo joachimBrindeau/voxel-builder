@@ -6,8 +6,10 @@ phase_sequence: [1, 2, 3, 4, 5, 6, 7, 8]
 report_header_rule: one_authoritative_yaml_header_first_after_title
 ---
 
-Mandatory read-only research workflow for one service/location geo-child. Never invent claims.
-Only orchestrator may write WordPress state.
+Mandatory read-only research subflow of [geolocation](geolocation.md) for one
+service/location pair. Return the Phase 8 report and evidence; the caller owns the
+geo-child and decides whether any separately authorized mutation can advance.
+A readiness or neutralization candidate is never itself a WordPress write.
 
 ## Phase 1 — Frame
 

@@ -1,24 +1,33 @@
 # Site Port Workflow
 
-Port one Elementor page, Voxel template, reusable section, or widget from a source site
-to a target site. Preserve useful structure, but rebuild site-owned meaning: language,
-site focus, CPT bindings, field tags, referenced templates, post IDs, URLs, and media.
+Copy and adapt a named Elementor artifact across sites or CPTs (including within
+one site), or replace a target with an actual donor copy. The donor is an input
+contract, not a source of target-owned claims or IDs. Peer inspiration and catalog
+starters for a general EF build belong to [`build.md`](build.md); in-place V3→V4
+conversion belongs to [`migrate.md`](migrate.md). A narrow deliverable such as the
+public archive/results surface keeps its own route, even with a sibling as input.
 
 ## Entry Criteria
 
-- Source site and artifact resolve by post ID, URL, template role, saved section, or widget path.
-- Target site and intended target artifact are identified.
-- User requested mutation. For inspection only, use `audit.md`.
-- Read `references/core/rules.md`, `references/core/criteria.md`,
-  `references/core/command-surface.md`, `references/core/elementor-mutation-tools.md`,
-  and `references/verification/browser.md`.
+- Source site and donor artifact resolve by post ID, URL, template role, saved section,
+  or widget path. Target site, role and create/replace/merge mode are identifiable.
+- The port or replacement is requested. Inspection alone uses the relevant read-only
+  owner in the [index](README.md).
+- Follow [MCP vs CLI](../references/core/command-surface.md#wpdev-mcp-vs-cli) and the
+  [Elementor mutation](../references/core/elementor-mutation-tools.md) and
+  [browser](../references/verification/browser.md) contracts. For a donor single or
+  explicit command/saved-copy request, follow the full
+  [donor replacement gate](../references/core/elementor-mutation-tools.md#donor-based-single-replacement).
+  Prove equality of any required exact copy before adaptation; keep an unadapted
+  saved copy detached. Record separate read-back, authorized retirement and runtime receipts.
 
 ## Phase 1 — Inventory Both Sites
 
 **Entry:** source and target identifiers resolve.
 
-1. Capture both sites' language, purpose, brand vocabulary, relevant URLs, Elementor
-   kit/tokens, active Voxel post types, and template assignments.
+1. Capture source and target language, purpose, brand, URLs, kit/tokens, active CPTs
+   and template assignments. For same-site ports, read shared context once; compare
+   differing roles, schemas, record values and dependencies.
 2. Inspect source with `wpdev elementor:tree` and `wpdev elementor:dump`. Inspect target
    too when replacing or merging existing data.
 3. Read `_voxel_page_settings` for both artifacts. Treat page settings as source-owned
@@ -50,9 +59,12 @@ inventories, representative data, and complete dependency inventory.
    field type, cardinality, storage shape, and representative values.
 3. Classify every source element as `preserve`, `translate`, `adapt`, `rebind`, `replace`,
    or `omit`.
-4. For missing target fields, choose exactly one disposition: valid existing field,
-   supported literal/fallback, omit dependent UI, or handoff to `cpt-lifecycle.md`.
-   Never invent a field key or bind a merely similar field silently.
+4. For missing target fields, choose exactly one disposition: map an equivalent live
+   field, use a supported fallback, omit dependent UI with approval, or mark a schema
+   dependency. For an existing or blueprint-managed target CPT use [CPT repair](cpt-repair.md);
+   for an authorized genuinely new target type use [CPT lifecycle](cpt-lifecycle.md).
+   Resume only from live schema/registration read-back; neither handoff authorizes
+   record backfill. A field with a similar name alone is not a mapping.
 5. Mark unresolved rows `blocked`. Do not write while any critical row is blocked.
 6. Give each implicit loop an explicit target CPT whenever the target artifact is not
    guaranteed to run inside the same archive/search context. Remove source-CPT visibility
@@ -67,8 +79,13 @@ rows have evidence-backed target values.
 
 **Entry:** no critical manifest row blocked.
 
-1. Convert source tree into target blueprint using `build.md` conventions and target
-   widget schemas. Source JSON is evidence, not a write-ready payload.
+1. Convert source tree into a target blueprint using [Build's Plan gate](build.md#phase-2---plan)
+   (non-trivial authoring) and current target schemas. Pass the frozen manifest and donor
+   evidence into planning. If the port also converts legacy nodes, use migration mode and
+   apply [migration's preservation and zero-legacy checks](migrate.md#the-iron-law).
+   Freeze the donor's rendered information and any target-owned FAQ rows and
+   visible FAQ bindings marked for retention. Site Port owns one target tree
+   write; source JSON is not a write-ready payload.
 2. Apply target language to headings, labels, buttons, forms, empty states,
    accessibility names, validation text, and SEO-facing copy.
 3. Adapt narrative and CTAs to target audience, offering, geography, and conversion goal.
@@ -76,7 +93,8 @@ rows have evidence-backed target values.
 4. Rewrite every site-local reference from manifest. Preserve Elementor element IDs only
    when scoped CSS/JS requires them and they are collision-free.
 5. Validate widgets and props against current target schemas. Remove unsupported source
-   settings instead of carrying dead or unknown props.
+   settings only when no required behavior or content is lost; otherwise map a supported
+   replacement or block on an explicit omission decision.
 
 **Exit:** blueprint contains no unresolved source IDs, URLs, CPT/field keys, media IDs,
 or untranslated visible copy unless explicitly preserved.
@@ -87,12 +105,14 @@ or untranslated visible copy unless explicitly preserved.
 
 1. Present source, target, create/replace/merge mode, omissions, schema handoffs, and
    fallbacks. Get confirmation when replacement scope or lossy omission was not explicit.
-2. Capture target rollback evidence. Apply revision snapshot/prune requirements from
-   `references/core/rules.md` before non-trivial existing-template changes.
-3. Prefer supported `wpdev elementor:*` mutation commands. Assemble and write once;
-   never mutate source site.
-4. Read target data back immediately. Compare structural counts and every critical mapped
-   value against blueprint and manifest.
+2. Capture the target preimage and restore evidence under [core rule 6](../references/core/rules.md);
+   preserve revision history.
+3. Use the [guarded document owner](../references/core/command-surface.md#write--verify).
+   Assemble and write the target tree once; leave the donor and its unapproved shared
+   dependencies unchanged, including on a same-site port.
+4. Read target data back immediately. Compare every critical mapping and retained
+   target FAQ against the frozen evidence. For conversion, require zero unapproved
+   legacy nodes in the converted region and prove donor state is unchanged.
 5. Save reusable ports as library templates when requested. Keep the final page and each
    recursively ported dependency independently lintable and rollbackable.
 
@@ -111,8 +131,8 @@ read-back matches critical mappings.
    `@post(...)` text, untranslated strings, and Unicode corruption.
 4. Run the same leak scan against every newly created referenced template, not only the
    target page.
-5. Open/save in Elementor when required, regenerate CSS/assets, then purge caches through
-   supported `wpdev rebuild` flow.
+5. Use the [document save and cache checks](../references/core/elementor-document-save.md)
+   for required native save, CSS/assets and cache effects. Keep each verdict separate.
 
 **Exit:** lint passes, dependency leak scan is clean, and data bindings resolve.
 
@@ -134,18 +154,19 @@ read-back matches critical mappings.
 7. Capture and read screenshots. Compare with source only for intentionally preserved
    structure; target correctness outranks pixel identity.
 8. Exercise every ported search row from its actual assigned public role, not just the donor or a page preview. A header-authorized search definition does not prove a library-based 404 definition is authorized. Keep public-role authorization explicit and test deassignment, draft/password protection, and unrelated private roles before expanding an allowlist. Treat expected main-document 404 status/console reports separately from script or subresource errors.
-9. Report target IDs, manifest summary, omissions/fallbacks, evidence, and named handoffs
-   to `cpt-lifecycle.md`, `curation.md`, `content-generation.md`, `image-generation.md`,
-   or `settings.md`.
+9. Report target IDs, manifest summary, omissions/fallbacks, donor preservation,
+   verification receipts and named pending prerequisites from the manifest.
 
 **Exit:** target renders in target language and focus, uses valid target CPT fields and
 dependencies, passes runtime checks, and contains no accidental source-site residue.
 
 ## Failure Routing
 
-- Missing target CPT or field schema: stop write; hand off to `cpt-lifecycle.md`.
-- Target records need content rather than layout changes: hand off to `curation.md` or
-  `content-generation.md` with exact fields.
-- Missing target media: hand off to `image-generation.md`; never reuse source attachment IDs.
-- Unknown widget or schema mismatch: use `audit.md` or source/plugin repair first.
+- Missing target field/schema: keep the item blocked and follow Phase 2 step 4.
+- Missing target values: [curation](curation.md) for supplied values; use the
+  [editorial owner](README.md) for new copy. Keep values out of the port's tree write.
+- Missing media: map verified target assets, or use [image generation](image-generation.md)
+  if new assets were requested. Never reuse source attachment IDs across sites.
+- Unknown widget/schema mismatch: verify the target schema and native runtime first;
+  hand off a demonstrated plugin/source defect rather than scheduling a full page audit.
 - Ambiguous language, brand voice, or target focus: ask one focused question before copy mutation.

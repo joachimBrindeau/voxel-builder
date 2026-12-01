@@ -2,36 +2,23 @@
 
 Use when Voxel page/template URLs, CPT prefixes, and Lean SEO redirects overlap.
 
-## Fast checks
+## Establish redirect ownership
 
-Check explicit redirects before deep router debugging:
-
-```bash
-./wpdev wp <site> db query "SELECT id, old_path, new_path, active FROM wp_lean_seo_redirects WHERE old_path LIKE '%<slug>%' OR new_path LIKE '%<slug>%'"
-```
-
-If stale, deactivate not delete:
-
-```bash
-./wpdev wp <site> db query "UPDATE wp_lean_seo_redirects SET active=0 WHERE old_path='/<slug>' AND new_path='/'"
-```
-
-Flush after redirect changes:
-
-```bash
-./wpdev wp <site> cache flush
-./wpdev wp <site> litespeed-purge all
-./wpdev rebuild <site> --only css,purge --recreate
-./wpdev wp <site> eval 'if (function_exists("lean_seo_redirects_flush_cache")) { lean_seo_redirects_flush_cache(); }'
-```
-
-Verify both slash forms:
-
-```bash
-for u in https://<host>/<slug>/ https://<host>/<slug>; do
-  curl -k -sI -L -H 'Cache-Control: no-cache' "$u" | grep -iE 'HTTP/|location|x-redirect-by|x-litespeed-cache'
-done
-```
+1. Use [MCP discovery](../core/command-surface.md#wpdev-mcp-vs-cli) for the matching
+   site. Capture exact redirect IDs, source/target paths, codes, active flags, and
+   wildcard matches through the Lean SEO redirect owner. Independently inspect
+   the first HTTP response and the full hop chain for both slash forms.
+2. For an approved stale exact row, deactivate rather than delete. The
+   [Lean SEO redirect repository](lean-seo-redirects.md#repository-contract) owns
+   validation, transaction and cache invalidation. Use a discovered equivalent
+   tool that preserves those effects and the required stale-edit protection. If
+   unavailable, mark automation blocked; the operator can review the native
+   Redirects screen separately. Its row action toggles rather than setting an
+   absolute state: recheck the row and never retry blindly.
+3. Read back row state and recheck both slash forms: first status, `Location`,
+   redirect owner, hop count and final URL. Record any cache disagreement as
+   unresolved. Redirect-table changes do not require Elementor CSS or a Voxel
+   index rebuild.
 
 ## Resolver pitfall
 

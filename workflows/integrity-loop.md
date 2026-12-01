@@ -92,14 +92,15 @@ specific missing proof is named as blocked.
    | Length metrics needing generation | `workflows/content-generation.md` |
    | Suspected off-topic or duplicate-body content | `workflows/content-review.md` |
    | Confirmed structural orphan proposed for deletion | `workflows/database-cleanup.md` |
-   | Page/template/rendered symptom | `workflows/audit.md` |
+   | Unresolved structure or rendered behavior needing independent diagnosis | [Audit](audit.md) |
+   | Proven source mismatch with a requested fix | Its [source owner](README.md), not another audit |
 
 2. Use the read-only
    [`voxel-integrity-reviewer`](../references/subagents/voxel-integrity-reviewer.md)
    for bounded 5-10-finding batches when evidence sufficiency or ownership is disputed.
 3. Require database cleanup to create a backup and pass both confirmation gates. No
    finding, including a confirmed orphan, authorizes deletion by itself.
-4. Keep rendered/page evidence with audit; record findings are not layout failures.
+4. Keep record-integrity evidence separate from template diagnosis and mutation acceptance.
 
 **Exit:** Every finding has exactly one receiving workflow or a blocked owner verdict.
 

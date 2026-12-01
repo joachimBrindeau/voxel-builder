@@ -1,18 +1,29 @@
 # Archive And Search Page Workflow
 
 Build or repair the public searchable page for one Voxel post type. This route owns the
-archive/search URL and result surface; general templates stay in the build route.
+archive/search URL and result surface, even when a sibling supplies the starting
+layout. An existing CPT's filter definition, order or index schema repair goes to
+[CPT repair](cpt-repair.md) when it is the requested delta or a separate prerequisite.
+Give that owner the failing key/column and expected membership, then resume with live
+read-back and run this workflow's result checks. A normal post-write reindex is part of
+archive acceptance, not a second repair task. Own any authorized route-specific
+archive switch/query changes here; do not enable a native archive over a Lean SEO
+parent/index page that already owns the URL. Start with [Command surface](../references/core/command-surface.md#wpdev-mcp-vs-cli); commands below identify owner operations, not transport.
 
 ## Scaffolding A Native CPT Archive
 
-`wpdev voxel:archives <site>` builds every eligible CPT archive template to one canonical
-shape, so do not hand-author an archive tree before running it. The shape it emits is the
-SSOT for this route: `main` > `header` (ef-card carrying the single h1 plus a link to the
+For native archive scaffolding, require the owner’s reviewable preview for one CPT.
+`voxel:archives` exposes that contract through `--dry-run --cpt=<key>` in its CLI form.
+Use the canonical scaffold only through a discovered owner that binds apply to the
+reviewed CPT/route and document preimages and proves assignment and derived effects.
+A CLI preview alone is not a write-time guard; hold apply if the discovered owner
+or an approved exception cannot preserve it. All-CPT scaffolding requires approval
+for that scope. The emitted shape is: `main` > `header` (ef-card carrying the single h1 plus a link to the
 CPT's search page) > `section` with `mode=pagination` owning `cols`/`rows` > the
 `mode=template` loop wrapper. Useful flags: `--cpt`, `--columns`, `--rows`, `--force` to
 rebuild an existing document, `--dry-run`, and `--skip-routing`.
 
-Two site facts decide whether an archive is reachable, and neither is visible in the tree:
+Three gates decide whether a native archive is reachable:
 
 1. **Voxel's render gate.** Voxel renders an archive template only when Elementor claims the
    document — `_elementor_edit_mode=builder` AND non-empty `_elementor_data`. A document can
@@ -30,9 +41,9 @@ Two site facts decide whether an archive is reachable, and neither is visible in
    `--verify` fails when it is off. The built-in `post` type needs it too, so set it before
    any per-type routing branch that can return early.
 
-Run `wpdev voxel:archives <site> --verify` to assert both, plus registration, data presence,
-and published-post count, for every eligible CPT. It writes nothing and exits non-zero on any
-failure, so it is the gate to cite — do not write a throwaway render probe.
+Verify all three gates, registration, data presence and published-post count. The
+read-only `voxel:archives --verify` operation reports those checks for every eligible
+CPT; absent a supported read, record the evidence gap rather than writing a probe.
 
 ## The Card An Archive Loop Actually Renders
 
@@ -44,22 +55,20 @@ selection stays fixed until the archive is rebuilt.
 
 This creates two related but distinct failure classes:
 
-1. A generated archive can point at an empty/deleted card and render blank result markup even
-   when its grid and query are correct. Re-run `wpdev voxel:archives <site> --force` after card
-   repair so the archive receives the current selected card id.
+1. A generated archive can point at an empty/deleted card despite a healthy grid and
+   query. If a valid card exists, fix only this archive's explicit `template_id`. For a
+   canonical scaffold rebuild, scope `--force` to the approved `--cpt=<key>`.
 2. Voxel feeds without an explicit feed-level/card-template override still fall back to the
    CPT's primary card. A dangling or empty `templates.card` can therefore break other feeds even
    when a generated archive uses a healthy explicit card.
 
-`wpdev voxel:cards <site> --audit` reports both the sized registry and the "Primary card
-defects" table. Voxel auto-creates an empty `<CPT>: Preview card` placeholder when a CPT is
-created; if nobody designs it, it can remain an inert default. Repair by scaffolding the sized
-cards (`voxel:cards <site> --type=<cpt>`), which also normalizes `templates.card` to the large
-variant, then rebuild generated archives with `--force`.
-
-Clean up dead placeholders through `wpdev voxel:templates <site> --incomplete` (which lists
-empty-but-bound documents) and `--prune` (which trashes marked templates and strips dangling
-option pointers). Do not hand-delete posts or hand-edit the registry.
+Audit the registered card family to distinguish missing/empty cards
+from a bad explicit ID. If a usable sized family is missing, hand off an authorized
+[preview-card prerequisite](preview-cards.md); if a healthy document is assigned to
+the wrong native role, hand off [assignment repair](cpt-repair.md). Resume with the
+verified card IDs. Inventory empty-but-bound templates through the template owner;
+retirement requires separate scope, dependency proof and rollback through the template
+owner. Missing results alone do not authorize `--prune`.
 
 Never guess a `/search/<cpt>` link target: WordPress answers ANY unmatched `/search/*` path
 with a native search page at HTTP 200, so a guessed link is a soft 404 that looks reachable.
@@ -83,32 +92,52 @@ directory; add a caller, never a second write path.
 
 **Entry:** Entry criteria are met; no write has occurred.
 
-1. List search-root children and inspect at least two sibling Elementor trees.
-2. Select the closest sibling by URL role, filters, result shape, and empty state.
-3. Export that sibling and the target page when it already exists.
+1. List search-root children and inspect available comparable Elementor trees; use
+   at least two when available. Record the current target and URL owner before
+   assuming a sibling's roles or legacy behavior transfer.
+2. Select a sibling by URL role, filters, result shape and empty state. If none
+   fits, document the baseline and Plan a greenfield EF result surface against the
+   verified CPT and assigned cards; do not guess a donor or adopt a marketing page.
+3. Export the selected sibling and existing target if present. If no suitable real
+   page exists, record the [draft page shell prerequisite](build.md#new-public-page-shell)
+   without creating it until Phase 1 resolves the URL.
 
-**Exit:** Sibling pattern, source page id, target page id/status, and rollback exports exist.
+**Exit:** Existing documents and their recovery exports, or the missing sibling/shell
+and the greenfield inputs, are recorded.
 
 ## Phase 1 - Define URL And Ownership
 
-**Entry:** Phase 0 sibling evidence exists.
+**Entry:** Phase 0 baseline is recorded.
 
 1. Record target `post_parent`, slug, localized title, canonical URL, and post type.
 2. Check conflicts with native archives, standalone marketing pages, and sibling routes.
-3. Keep native Voxel archive/search wiring enabled; do not solve conflicts by disabling it.
+3. Preserve native Voxel wiring outside the approved route; keep the Lean SEO
+   parent/index owner where it already serves the canonical URL. A conflict blocks
+   the write until the operator approves the specific route owner.
 4. When Voxel binds an archive to a regular page, record both the bound page ID and the
    WordPress reading option. A curated page that owns `/blog` independently of the built-in
    `post` archive requires `page_for_posts=0`; otherwise Voxel's `home.php` route can shadow
-   the page while the stored Elementor tree remains correct.
+   the page while the stored Elementor tree remains correct. WordPress Reading
+   settings own this change; do not update the option directly or reset it for an
+   unrelated archive.
 
-**Exit:** One non-conflicting URL/page owner is recorded and existing landing pages remain
-separate unless the sibling pattern proves otherwise.
+5. If Phase 0 found no suitable page, obtain the approved draft shell receipt for
+   the selected URL and role before applying the tree; only the page-backed branch
+   needs that shell.
+
+**Exit:** One non-conflicting URL owner and, for page-backed work, its target page ID
+are recorded. Existing landing pages are preserved outside the approved scope.
 
 ## Phase 2 - Retarget Elementor Data
 
-**Entry:** Phase 1 ownership is unambiguous.
+**Entry:** Phase 1 ownership is unambiguous and a tree delta is authorized. If a
+prerequisite's read-back restores expected behavior without a tree change, go to
+Phase 3 with the existing document and the prerequisite receipt.
 
-1. Copy the sibling tree and update hero/result copy without importing project-specific ids.
+1. Pass the approved route/filter scope, assigned card IDs and sibling or greenfield
+   evidence to [page planning](page-planning.md) for non-trivial authoring. Require
+   §2g before authoring. Retarget only a suitable sibling, mapping its site-specific IDs;
+   otherwise build from the reviewed greenfield Plan.
 2. Configure the EF query-backed loop for the target post type. The loop is an `ef-wrapper`
    carrying FOUR coordinated settings; a partial set silently degrades to raw iteration:
    `mode` = `template`; `_vx_loop` = `{tag: "@site(loop_<cpt>)", limit, offset}` (vx-loop
@@ -126,29 +155,41 @@ separate unless the sibling pattern proves otherwise.
    tracks and pager mode belong on the parent; `mode=pagination` there gives native EF paging
    (items per page = cols x rows, exposed as `--ef-items` / `--ef-pager-cols` /
    `--ef-pager-rows`). EF paging needs no `ts-*` widget.
-3. Preserve existing `ts-search-form`/`ts-post-feed` nodes verbatim only when legacy search
+4. Preserve existing `ts-search-form`/`ts-post-feed` nodes verbatim only when legacy search
    behavior is explicitly retained; never add new `ts-*` nodes.
-4. Validate offline, then import with `--save` and read `_elementor_data` back.
+5. Validate offline, then use the [guarded Elementor write + verify contract](../references/core/command-surface.md#write--verify). Confirm stored readback and native save separately; stop if either a required guard or save effect is missing. For a new shell, verify the held draft first and publish through its owner only when authorized; Phase 3 closes the public checks.
 
 **Exit:** Stored target data matches the retargeted tree, sibling layout remains intentional,
 and result/filter ownership points to the target CPT.
 
 ## Phase 3 - Reindex And Verify
 
-**Entry:** Phase 2 read-back passes.
+**Entry:** The changed tree reads back, or prerequisite evidence shows no tree change
+is needed and identifies the existing document.
 
-1. Run `wpdev rebuild <site> --only reindex,css,purge --recreate`.
+1. After an archive write, run applicable [reindex/CSS/purge operations](../references/core/command-surface.md)
+   and record each outcome separately. Reindex rows without recreating a valid schema.
+   When only verifying a prerequisite, use its column/index and refresh receipts rather
+   than repeating mutations.
 2. Verify tree, Voxel index/published counts, HTTP 200, canonical URL, browser heading,
    filters/results, empty state, and console/page errors.
-2b. For an EF query-backed loop, run `wpdev elementor:verify:loop-render <site> --url <path>
-   --grid <layout-wrapper-selector> --card <card-selector> --expect-cards <n> --expect-cols <n>`.
-   It asserts visible card count, COMPUTED grid tracks, distinct card column offsets, pager
-   page size, dynamic-tag leakage, and console/page errors in one pass. A collapsed grid
-   returns HTTP 200 with the correct card count and passes every text check — only the
-   computed-style and column-offset assertions catch it. Never hand-roll this probe.
-3. Compare a complete and sparse result record so visibility/fallback behavior is exercised.
-4. For a page-backed archive, prove the rendered Elementor document ID and canonical query
+3. For an EF query-backed loop, require browser assertions for visible card count,
+   computed grid tracks, distinct card column offsets, pager size, dynamic-tag
+   leakage, and console/page errors. `elementor:verify:loop-render` is the existing
+   CLI probe for these assertions, subject to command-surface routing. A collapsed
+   grid can return HTTP 200 with the expected number of cards.
+4. For paginated results, freeze the expected page-one and page-two record IDs from
+   the authoritative query/index for the same filters, deterministic order and page
+   size. Navigate the real pager and capture rendered record IDs (or map verified
+   canonical links to IDs). Compare membership on both pages and order when defined;
+   reject repeats within or across a single paged result set. Rerun after registry-only
+   repair even if sort and tree did not change. One-page loop smoke and equal counts
+   cannot close the gate; use a qualifying multi-page sample or report it unverified.
+   Compare a complete and sparse result record for visibility/fallback behavior.
+5. For a page-backed archive, prove the rendered Elementor document ID and canonical query
    owner, not just the requested URL. A `200` from the wrong WordPress template is a failure.
+6. When interval filters are touched, run [interval filter acceptance](../references/interval-filter-acceptance.md)
+   for discovery, request/reload, active bounds, index readiness, and result membership.
 
 **Exit:** The archive/search URL, EF/approved legacy surface, index, results, and browser
 assertions all pass.
@@ -159,11 +200,11 @@ When a source moves from WordPress storage to a native Voxel search index, audit
 
 ## Native Mixed-Archive Prerequisites
 
-A copied `@site(loop_archive)` / `@site(archive.title)` surface depends on Voxel Addon's archive-context controller, not EF props alone. Verify that the plugin is linked/active and `ArchiveSourceResolver::sources_for_document()` resolves the intended assigned-header sources before import. Snapshot native config before activation and recheck after an admin bootstrap: default-enabled unrelated modules can auto-provision fields and filters. Disable unneeded modules through their canonical settings, restore only proven incidental config deltas through supported `voxel:settings`, and rerun strict preservation. Never expand a deliberately minimal CPT model merely to silence a drift check.
+A copied `@site(loop_archive)` / `@site(archive.title)` surface depends on Voxel Addon's archive-context controller, not EF props alone. Verify that the plugin is linked/active and `ArchiveSourceResolver::sources_for_document()` resolves the intended assigned-header sources before import. Snapshot native config before activation and recheck after an admin bootstrap: default-enabled unrelated modules can auto-provision fields and filters. Disable unneeded modules through their canonical settings, restore only proven incidental config deltas through the native Voxel config owner, and rerun strict preservation. Never expand a deliberately minimal CPT model merely to silence a drift check.
 
 ## Native Save And Reactive Acceptance
 
-Do not assume a reviewed/imported page is activated: confirm `_elementor_edit_mode=builder` after actual native Save. Capture `post_content` separately before opening the editor; Save may clear a legacy shortcode body. Opening Elementor alone can also restore builder mode even without Save; an inactive candidate preview is not guaranteed to leave public routing inactive. After previewing a held candidate, close that session, reread the render flag and restore the held flag/purge before yielding. When holding a failed candidate, retain its tree but restore both the original render flag and captured core content through supported commands, then verify the public route in a browser. Verify query-bearing headings after interactive filter changes, not just after reload: an archive title resolved only during SSR can contradict freshly updated result cards. Likewise date controls need real persisted browser interaction; an accepted CLI fill with an unchanged empty input is not a passing filter test.
+Do not assume a reviewed/imported page is activated: confirm `_elementor_edit_mode=builder` after actual native Save. Capture `post_content` separately before opening the editor; Save may clear a legacy shortcode body. Opening Elementor alone can also restore builder mode even without Save; an inactive candidate preview is not guaranteed to leave public routing inactive. Before previewing a held candidate, require guarded recovery for the render flag and core content under their owners. After preview, close the session and re-read both; if either changed, reconcile through the approved restore path and verify the public route. If recovery is unavailable, skip preview and report the block. Verify query-bearing headings after interactive filter changes, not just after reload: an archive title resolved only during SSR can contradict freshly updated result cards. Likewise date controls need real persisted browser interaction; an accepted CLI fill with an unchanged empty input is not a passing filter test.
 
 ## Native Date Input Browser Interaction
 
@@ -186,12 +227,17 @@ does not know Voxel's filter registry, and the audit only inspects `voxel:post_t
    Carry the row's `<oldkey>:*` / `<oldkey>__*` option keys across on a rename; strip them on
    a drop, or they linger as dead payload.
 4. Drop `heading-*` rows left with no filter before the next heading — they label nothing.
-5. Prune per-CPT settings whose post type no longer exists. Guard the prune with a registry
-   check (`post_type_exists('elementor_library')`): under `--skip-plugins` the plugin CPTs are
-   unregistered and the prune would delete live settings. That guard also means such a mutator
-   cannot run through `elementor:mutate`, which forces `--skip-plugins` — run it with
-   `wpdev wp <site> eval-file`, then reproduce the tail manually: `elementor:lint`,
-   `elementor:validate`, `wp elementor flush-css`, `wpdev purge`.
+5. Remove only approved stale per-CPT settings after proving the full live registry
+   is loaded (including `elementor_library`); `--skip-plugins` invalidates that proof.
+   Freeze the affected document IDs and candidate diffs. Use the guarded Elementor
+   document owner for tree-only repairs. A filter rename spanning Voxel config and
+   active Elementor consumers needs a coordinated owner with a complete preflight,
+   stale-edit checks and recovery; independent writes do not replace that contract.
+   The local `voxel:filter-rekey` CLI contract covers one filter-key rename, not
+   taxonomy renames or stale-setting deletion. The registry denies catalog MCP
+   execution of that verb. Follow the command surface for a separately approved
+   CLI exception. If the needed owner path or live-registry proof is missing,
+   report the blocked repair and preserve the stored settings.
 6. Re-run the audit to zero, then verify rendered filters, not just HTTP 200. Flushing
    Elementor CSS 404s every per-post stylesheet until each page is re-rendered once, so
    fetch the affected URLs before trusting a console scan.

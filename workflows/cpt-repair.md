@@ -1,97 +1,118 @@
 # CPT Repair Workflow
 
-Repair an existing Voxel CPT when runtime registration, templates, archive/list pages, dynamic entity data, or lean-seo outputs drift from the intended behavior. This workflow is generic: it applies to `events`, services, glossary terms, locations, profiles, testimonials, and future CPTs.
+Restore or extend an existing Voxel CPT/taxonomy definition, registration, search
+configuration/index, or native template assignment/resolution. Compare the runtime
+registry with the stored definition and its managed blueprint before deciding that a
+missing runtime type is new. Only a genuinely new type goes to
+[`cpt-lifecycle.md`](cpt-lifecycle.md); metadata-only convergence goes to
+[`field-metadata.md`](field-metadata.md).
 
-## Entry Criteria
+## Phase 1 — Resolve Owner and Baseline
 
-- Site identifier or URL is known.
-- CPT key is known or discoverable from the request.
-- The problem is tied to Voxel CPT behavior, Elementor/EF template output, Voxel entity data, or lean-seo output.
-- A mutating run has permission to write DB/template/config changes.
+**Entry:** Site and suspected CPT/taxonomy key are known; no mutation has occurred.
 
-## Phase 1 — Baseline and Backup
+1. Read the managed registry/blueprint and runtime object (public/show UI/archive/
+   rewrite/REST/supports/taxonomies). Record the actual template resolved on a
+   representative URL; inspect published documents and Voxel-referenced revisions.
+2. Freeze affected records across statuses (IDs, slugs, status and dates), sample field
+   and relation data and rendered URLs, and capture search/filter/index evidence when touched.
+3. Before applying an authorized repair, capture the full owned config and a restorable
+   DB export. Follow the site's sanctioned command surface; baseline reads do not grant
+   permission to write.
 
-**Entry:** Target site and CPT are known.
-
-1. Capture a DB backup before mutation: `wpdev wp <site> db export /tmp/<site>-before-<cpt>-repair.sql` or equivalent `wp db export`.
-2. Record runtime CPT state: public/show UI/archive/rewrite/REST/supports/taxonomies.
-3. Record Voxel config state from the Voxel post-type registry option/CLI.
-4. List published and non-published records with IDs, slugs, status, and core dates.
-5. Sample source fields, post meta, relation fields, and rendered URLs.
-
-**Exit:** There is a rollback file and a written baseline of runtime, Voxel config, source data, and representative rendered output.
+**Exit:** The persisted/runtime discrepancy and source owner are known; a mutating path
+has a rollback file and written baseline.
 
 ## Phase 2 — Classify Fault Surface
 
-**Entry:** Baseline exists.
+**Entry:** Baseline identifies which layer owns each discrepancy.
 
-1. Classify every requested issue into exactly one primary surface using this table:
+1. Partition by owned delta; record handoff inputs and keep passing owners untouched:
 
-Classify each issue into exactly one primary surface:
+| Source delta | Receiving workflow |
+|---|---|
+| CPT/taxonomy registration, definition, filter/order/index, native template assignment, or key | This workflow |
+| Record values, dates/status, links or relations | [Curation](curation.md), including [date/status corrections](curation.md#date-and-status-corrections); use the editorial owner for new copy |
+| Elementor tree content, loops or layout | [Build](build.md) for general data; use the [index](README.md) for narrow artifacts |
+| Public archive/search document, URL or result behavior | [Archive/search](archive-search-pages.md) |
+| Lean SEO projection/configuration | [Settings](settings.md) |
+| Measurable cache or generated-asset bottleneck | [Performance](performance.md); a stale view alone is a freshness check, not a new task |
 
-| Surface | Symptoms | Source of Truth |
-|---|---|---|
-| Runtime registration | wrong label, archive disabled, REST/Gutenberg missing, rewrite mismatch | Voxel CPT config + registered post type object |
-| Entity data | wrong field values, stale status, broken excerpts/content/repeaters | Voxel fields, post meta, core post columns |
-| Elementor/EF template | placeholder CTAs, duplicated loops, stale static copy, wrong wrapper/template | `_elementor_data`, Voxel template resolution, EF widget schemas |
-| Archive/search page | upcoming/past duplication, wrong feed/filter/sort, missing no-results state | page/template driving the route, search widgets, loop config |
-| lean-seo output | wrong JSON-LD, thin `.md`, wrong meta/OG/sitemap/permalink/noindex | lean-seo per-target settings/options and source field resolvers |
-| Cache/generated assets | fix appears not to apply, stale HTML/CSS, generated CSS 404 | LiteSpeed/object cache, Elementor generated files, lean-seo purge epoch |
+2. Give each separate task exact keys, IDs/URLs, baseline fingerprints and expected
+   evidence. If none belongs here, stop after routing; do not apply a registry change.
 
-**Exit:** Every requested fix has a surface assignment and source-of-truth path.
+**Exit:** Every requested fix has exactly one owner and only CPT-owned deltas advance here.
 
-## Phase 3 — Repair Source of Truth
+## Phase 3 — Repair the CPT Source
 
-**Entry:** Fault surfaces are classified.
+**Entry:** A CPT-owned delta is classified, authorized, and backed up.
 
-1. Runtime registration: update the Voxel CPT config, preserving storage type. If the option stores JSON as a string, write a string; do not turn it into an array.
-   After a field-definition write, instantiate every changed field through the live Voxel runtime and exercise its `sanitize()` path with a representative valid value. A successful option write is not proof that nested definitions are runtime-compatible. In particular, `select` and `multiselect` `choices` must be a list of `{value,label}` rows, never a value-to-label object.
-2. Entity data: update source fields only. For date/status fields, derive status from schedule/end-date policy and write the canonical field used by templates/schema.
-3. Elementor/EF templates: patch `_elementor_data` only after reading the real widget/settings shape. Search published templates and Voxel-referenced revisions. Replace placeholder/static values with dynamic tags when the value belongs to entity data.
-4. Archive/search pages: repair the page/template that actually drives the URL, not just the native CPT archive. Avoid rendering the same records in mutually exclusive sections unless filters make them exclusive.
-   After any filter/taxonomy rename or deletion, audit stored search configs across every `_elementor_data` row — see [`archive-search-pages.md`](archive-search-pages.md) §Stored Search Config Drift. `elementor:lint` and `voxel:filters --audit` do not detect this drift.
-5. lean-seo output: use the settings workflow and relevant lean-seo reference. Prefer dynamic sources over hardcoded values; choose `voxel:`, `meta:`, `post:`, `relation:`, or `relation_field:` according to where the value really lives.
-6. Cache/generated assets: purge in the correct order and regenerate assets before verification when purge removes generated files.
+1. Update the owning blueprint first when managed; reconcile the live config through
+   [`command-surface.md`](../references/core/command-surface.md). For a new field on
+   an existing type, use its [schema-only provisioning gate](../references/core/command-surface.md#schema-only-field-provisioning).
+   Record backfill and public bindings are independently authorized handoffs, not steps
+   of provisioning. Use the rekey section below for existing keys, never registry edits alone.
+2. Preserve the registry storage type. For an exact replacement, follow the
+   [single-field CAS gate](../references/core/command-surface.md#exact-field-replacement).
+   Instantiate every changed field (including repeater children) in live Voxel and call
+   its `sanitize()` with a representative valid value without persisting probe content.
+   `select`/`multiselect` choices must be a list of `{value,label}` rows, not an object map.
+3. For search definitions, verify the filter/order keys against live config. Recreate the
+   index when its column schema changed, then reindex and prove the expected columns and
+   indexed status. A command that rebuilds all managed types requires authorization for
+   that scope; prefer the sanctioned target-scoped path when available. After any
+   filter/taxonomy rename or deletion, use
+   [Stored Search Config Drift](archive-search-pages.md#stored-search-config-drift) across
+   every stored Elementor document; Elementor lint and the Voxel filters audit miss this drift.
+   Hand off stale tree references with exact document paths to the archive/search or
+   other tree owner. Include required reference repairs in the rename plan before apply.
+4. For assignment/resolution repair, prove template eligibility and the chosen native role
+   on real eligible and ineligible/sparse controls. When the assigned document is correct
+   but its tree is wrong, hand off the exact document to its tree owner rather than
+   rebuilding it here.
 
-**Exit:** Each fix is applied to the source of truth and no broad unrelated DB/template edits were made.
+**Exit:** The approved CPT delta reads back; affected dependent work is verified by its
+owner or remains explicitly pending/blocked.
 
-## Phase 4 — Cache and Regeneration
+## Phase 4 — Refresh Derived State
 
-**Entry:** Source changes are applied.
+**Entry:** CPT source changes are applied.
 
-1. Flush object cache.
-2. Purge LiteSpeed/page cache when installed.
-3. Clear Elementor generated files after `_elementor_data` changes.
-4. Call lean-seo config/cache invalidation after lean-seo settings changes.
-5. Regenerate Elementor/generated assets when the local workflow requires it.
-6. Verify against cache-busted URLs or a known cache-miss; do not trust a stale `x-litespeed-cache: hit` response.
+1. Invalidate affected Voxel/object and LiteSpeed/page caches and confirm a fresh render
+   path (cache-busted or known miss). Do not treat an `x-litespeed-cache: hit` as fresh proof.
+2. If a handoff changed Elementor or Lean SEO output, require the receiving owner's
+   regeneration/invalidation and read-back evidence; verify generated assets exist if affected.
 
-**Exit:** A fresh render path has been forced and generated assets are present.
+**Exit:** A fresh render path is proven and affected generated assets are present.
 
 ## Phase 5 — Verify All Affected Surfaces
 
-**Entry:** Caches are purged/regenerated.
+**Entry:** Applicable caches and derived indexes/assets are refreshed.
 
-1. Verify runtime CPT state with WP-CLI.
-2. Verify source fields by reading DB/API values back.
-3. Verify every affected rendered URL, not only one representative page, when record count is small; otherwise sample each template/path class.
-4. Assert no placeholder domains, dynamic-tag leaks, stale text, duplicated mutually exclusive records, or old schema values remain.
-5. Parse JSON-LD and verify key nodes/properties against source data.
-6. Verify archive/search pages, single pages, markdown twins, sitemaps/permalinks when those surfaces were touched.
+1. Verify live CPT runtime state and exact source config through the discovered
+   read owner. Prove untouched records and unrelated config stayed unchanged;
+   for schema-only provisioning, verify panels and the second preview per its gate.
+2. Verify every affected URL when the record count is small; otherwise sample each
+   template/path class. On touched surfaces assert no placeholder domains, tag leaks, stale
+   text, duplicate mutually exclusive results, or old schema values. Check singles,
+   archive/search, Markdown, sitemaps and permalinks as applicable; parse touched JSON-LD
+   and compare its key nodes/properties with source data.
 
-**Exit:** All assertions pass or remaining failures are explicitly listed with blockers.
+**Exit:** All applicable checks pass or remaining failures are listed with their blocker
+and owning handoff.
 
 ## Renaming a CPT or Taxonomy Key
 
-> **Check availability first:** run `wpdev voxel:rekey --help`. If it prints the global
-> command list instead of its own usage, the command is not present in your checkout and
-> this section does not apply yet — it ships on the `feat/voxel-rekey` branch, which is
-> not merged into `main`. Do **not** fall back to a hand-rolled rename: the traps below
-> are exactly why this command exists. Stop and report the missing command instead.
+> Discover the supported rekey owner and current safety contract. Local
+> `wpdev voxel:rekey --help` checks CLI registration, not live availability.
+> Preview and apply must use the same reviewed scope. Block when no supported
+> owner can preserve the required guards and recovery.
 
-Renaming a key is **not** a repair edit to the Voxel registry. Use `wpdev voxel:rekey`;
-never hand-edit the registry, search-replace the database, or rename the key in the Voxel
-admin. A Voxel key is simultaneously a `wp_posts.post_type` value, a dictionary key in
+Renaming a key requires the discovered native rekey owner, not a registry edit.
+The CLI forms below identify its plan, apply and verify operations; run them only
+under an [approved scoped exception](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+with a reviewed plan, write-time guard and restorable backup. Otherwise block apply.
+A Voxel key is simultaneously a `wp_posts.post_type` value, a dictionary key in
 `voxel:post_types`, an embedded token in Elementor control *names* (`ts_filter_list__<cpt>`),
 a MySQL table suffix (`wp_voxel_index_<cpt>`), a derived relation key
 (`hierarchy-<cpt>-ancestors`), and an option/setting-name suffix. Editing one location
@@ -118,14 +139,17 @@ Two traps this command exists to prevent:
   copy. `--verify` instead proves completeness by idempotence (re-running the rule table
   must find nothing) plus delimited-identifier survival.
 
-Rollback is two steps: `wpdev backup:restore <site> <backup>.sql.gz --yes` (not
-`db:import`, which does not gunzip), **then** drop the index table the rename created,
-since a dump cannot remove a table added after it was taken. The command prints both.
+For recovery, use the reviewed backup/restore owner and account separately
+for any index table introduced by the rename: a dump restore alone may leave
+it behind. Confirm its identity and scope with the cleanup owner before removal;
+stop if this recovery cannot be verified. The CLI output is recovery evidence,
+not permission for a direct table drop.
 
 To extend coverage, add the storage location to the rule table in
 `cli/src/utils/voxel/rekey/rules.ts` — the single spec that both the dry-run and the apply
-execute — rather than editing the applier. See
-`docs/solutions/voxel-rekey-post-type-taxonomy-keys.md`.
+execute rather than editing the applier. Discover `voxel:rekey` through the
+workspace command catalog for its current flags and execution eligibility.
+This workflow does not authorize a denied command or bypass its guards.
 
 ## Common Pitfalls
 

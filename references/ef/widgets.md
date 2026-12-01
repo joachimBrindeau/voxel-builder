@@ -14,14 +14,14 @@ The atomic-widget catalog below is generated from `cli/src/generated/widget-sche
 
 <!-- AUTO-GENERATED:widgets START — edit schemas, run `wpdev elementor:docs:gen`, do not hand-edit -->
 
-4 EF V4 atomic widgets registered under `schemas/widgets/` (the SSOT corpus). `ef-wrapper` is registered as an *element* and is documented in the prose above.
+4 EF V4 widget/element manifests under `schemas/widgets/` (the SSOT corpus). See [widget contracts](ef-widgets.md) for authoring constraints.
 
 | Widget | Title | Props | Row surfaces | PHP class |
 |---|---|---|---|---|
-| `ef-card` | Card | 8 | `comparison-field-row`, `content-block-row`, `filter-item-row`, `map-pin-row`, `search-source-row`, `sort-item-row` | `EF\Widgets\Card` |
+| `ef-card` | Card | 8 | `comparison-field-row`, `content-block-row`, `filter-item-row`, `map-pin-row`, `search-source-row`, `sort-item-row`, `table-body-row`, `table-cell-row`, `table-column-row` | `EF\Widgets\Card` |
 | `ef-form` | Form | 11 | `field-row`, `recipient-row`, `result-content-row`, `result-row` | `EF\Widgets\Form` |
-| `ef-navbar` | Navbar | 19 | `comparison-field-row`, `content-block-row`, `filter-item-row`, `map-pin-row`, `mega-row`, `search-source-row`, `sort-item-row` | `EF\Widgets\Navbar` |
-| `ef-wrapper` | Wrapper | 27 | `map-pin-row` | `EF\Elements\Wrapper` |
+| `ef-navbar` | Navbar | 19 | `comparison-field-row`, `content-block-row`, `filter-item-row`, `map-pin-row`, `mega-row`, `search-source-row`, `sort-item-row`, `table-body-row`, `table-cell-row`, `table-column-row` | `EF\Widgets\Navbar` |
+| `ef-wrapper` | Wrapper | 35 | `map-pin-row` | `EF\Elements\Wrapper` |
 
 <!-- AUTO-GENERATED:widgets END -->
 
@@ -66,19 +66,37 @@ Both render lists of posts. Pick by capability:
 
 EF loop pattern (widget-level): the EF widget itself (e.g. `ef-card`, `ef-wrapper`) carries `_vx_loop: @site(loop_<type>)` and is replicated per iteration via `loop-controller.php`'s `before_render` hook. Children inside the widget reference `@site(loop_<type>.field)`. For the row-level alternative (one row of a composite repeater iterates while the rest of the widget stays fixed), see [`voxel-tags.md`](../voxel/voxel-tags.md) §Placement decision.
 
-## Map media runtime (Leaflet / Google) — LSCache-safe lazy load
+## Map media — configure the host, verify the active runtime
 
-`ef-card` media/logo slots and `ef-wrapper.bg_media` can render `*_type: map` via the `EF\Parts\Media\Map` handler. This is **not** a standalone `ef-map` widget; it is a media type inside the host widget. The emitted DOM is a `.ef-map` div with `data-locations` + `data-zoom`, hydrated by `assets/js/frontend/map.js`.
+A map is native media inside an `ef-card` content row or another schema-supported
+host, not a standalone `ef-map` widget. Read the target's live schema before choosing
+its row and responsive placement; older media-slot recipes may describe a different
+runtime.
 
-Best-practice runtime contract (source: elementor-framework `includes/media/map.php` + `assets/js/frontend/map.js`):
-
-- Keep provider SDKs out of WordPress dependency rewriting and LSCache delay/lazy rewrites. `ef-map` should be the only enqueued WP handle; it receives localized `googleMapsUrl` / `leafletUrl` and injects the chosen provider script itself when needed.
-- Hydrate only after the map is near the viewport **and** the element is measurable (`getBoundingClientRect().width/height > 0`, not `visibility:hidden`). Hidden accordions/tabs/modals, deferred Elementor sections, and cache-delayed JS can otherwise create a zero-size Leaflet/Google map that never paints correctly.
-- After hydration and after any size change, run provider resize repair: `map.invalidateSize()` for Leaflet; `google.maps.event.trigger(map, 'resize')` for Google. Schedule after layout (`requestAnimationFrame` twice) so tile math sees final dimensions.
-- Use a single in-flight promise per provider script and marker attributes (`data-ef-leaflet`, `data-ef-google-maps`) to avoid duplicate SDK loads when multiple map media slots enter view together.
-- If Google fails and Leaflet is configured/available, fallback through the same runtime loader rather than assuming `window.L` was already loaded by a WP dependency.
-
-When a map "doesn't load when it comes into view", check this contract before changing pins or Voxel data. The usual bug is not data: it is provider JS being delayed/rewritten by LSCache or the map initializing while still zero-size. Verification should include scrolling the map into view, checking console/network for the provider script, and asserting rendered map container dimensions plus Leaflet tiles or Google map panes.
+1. Trace the PHP renderer and its actual enqueued frontend module before promising
+   controls or provider behavior. Start with `includes/parts/media/map.php` and
+   `assets/js/frontend/map/runtime.js` in Elementor Framework, then follow their current
+   imports. Determine the active provider, pin shape, interaction handlers and lazy-load
+   conditions from source; do not infer Leaflet/Google SDKs from an older recipe.
+2. For relocation into an existing card, move the original map row rather than recreate
+   its configuration. Preserve coordinates, zoom, pin identity and unrelated rows; set
+   supported responsive placement explicitly and remove the old host only if empty.
+   Keep the factual address visible in ordinary content, independent of tile loading.
+3. Separate static location pins from related-record pins. Trace the popup handler's
+   required payload: when it requires `pin.card`, a static pin with `card: null` does not
+   establish a related-card popup. Likewise, map gestures do not imply visible zoom
+   buttons; confirm control construction in the active runtime. Report unsupported
+   requested features at the source owner instead of inventing settings or custom UI.
+4. After guarded write/readback and purge, scroll the map into view at desktop, tablet
+   and phone widths. Wait for measurable dimensions and settled tiles before inspecting
+   the screenshot; a temporary blank tile frame is not a final verdict. Assert one map
+   inside the intended card, the old standalone host absent, marker/address present and
+   no horizontal overflow. Exercise real pointer zoom/pan and supported keyboard actions,
+   observing an actual viewport change rather than merely successful input dispatch.
+5. Recheck neighboring workflows without submitting them: keyboard access to an adjacent
+   form and preservation of its owning template are separate checks from map interaction.
+   Keep provider-failure fallback unverified unless it was explicitly exercised; healthy
+   tiles and a configured alternative provider do not prove failover.
 
 ## Retired widgets / props — DO NOT dispatch
 

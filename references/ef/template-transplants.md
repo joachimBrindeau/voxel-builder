@@ -23,13 +23,10 @@ widget shapes (still read the EF SSOT: [`ef-widgets.md`](ef-widgets.md) / [`widg
    - preserve source display keys like `tag`, `cols`, `bg_color`, `bg_media_enabled`, `bg_media_type`.
    - adapt target data/feed keys like `_vx_loop`, `ts_choose_post_type`, relation tags, manual
      post IDs, and visibility rules.
-5. Write changed template JSON through `wpdev elementor:import <site> <post_id> <json> --save`; do
-   **not** rely only on direct `update_post_meta` — import runs the schema gate, migrations, and
-   Elementor CSS save.
-6. Run focused verification:
-   - `wpdev elementor:lint <site> --post <post_id>`
-   - `wpdev rebuild <site> --only purge`
-   - browser/MCP visual check on real target URLs.
+5. Use the [guarded document owner](../core/command-surface.md#write--verify)
+   to apply the target candidate. Verify native save when required.
+6. Obtain exact readback, live lint and applicable cache evidence before
+   browser-checking real target URLs.
 7. In browser checks, verify more than presence of markup:
    - computed background/color/tag/class for copied wrapper.
    - expected heading/body/feed rendered text.
@@ -38,12 +35,10 @@ widget shapes (still read the EF SSOT: [`ef-widgets.md`](ef-widgets.md) / [`widg
 
 ## Minimal verification loop
 
-1. `wpdev elementor:lint <site> --post <template_id>`
-2. `wpdev elementor:import <site> <template_id> <json> --save`
-3. `wpdev rebuild <site> --only purge`
-4. Browser-check representative URLs for each target post type.
-5. Inspect DOM/computed styles for the copied wrapper (`section.ef-wrapper`, background token
-   RGB, feed widget count, expected text).
+Follow the [document save and lint checks](../core/elementor-document-save.md)
+then compare DOM/computed styles for the copied wrapper on representative URLs
+for each target post type. Check `section.ef-wrapper`, background token RGB,
+feed count and expected text.
 
 ## Pitfalls
 
@@ -64,8 +59,7 @@ widget shapes (still read the EF SSOT: [`ef-widgets.md`](ef-widgets.md) / [`widg
   EF. Homepage testimonial patterns can use EF wrappers/cards for content while still using Voxel
   `ts-post-feed` for the feed source. Search actual `widgetType` values first, then replace only
   the parts that have an existing EF widget/atomic.
-- Direct meta writes are ok for **scratch staging only**; always re-import saved JSON with
-  `--save` before claiming done.
+- Stage candidate JSON in a local file, not by directly writing site meta.
 - Do not conflate public landing pages with searchable archive pages. Check sibling patterns
   first: if the site has pairs like `/blog` (landing) and `/recherche/articles` (search archive),
   preserve that split for new CPTs too. See [`../voxel/voxel-lean-seo-routing.md`](../voxel/voxel-lean-seo-routing.md)

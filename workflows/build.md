@@ -1,40 +1,42 @@
 # Elementor Build Pipeline
 
-Build or modify general Elementor Framework `_elementor_data`. Narrow artifacts have their
-own primary routes: migration, archives/search, card actions, section-store extraction,
-and known-defect repair do not enter here first.
-
-## When To Use
-
-- Build a page, single template, popup body, feed, loop, or general EF section tree.
-- Add/restructure multiple widgets in existing Elementor data.
-- Apply a gated Plan Document to a Voxel CPT template.
-
-## When Not To Use
-
-- Legacy V3 conversion: use `workflows/migrate.md`.
-- Archive/search page ownership: use `workflows/archive-search-pages.md`.
-- One action-row strip: use `workflows/card-actions.md`.
-- Preview card scaffolding: use `wpdev voxel:cards` and the card reference.
+Build or modify general Elementor Framework `_elementor_data`. A peer or reusable
+catalog starter is an input, not a separate route. If the requested contract is an
+actual named donor copy/adaptation across sites or CPTs, or a donor-based replacement,
+use [`site-port.md`](site-port.md). For conversion in place of legacy V3, use
+[`migrate.md`](migrate.md). Use the [ownership index](README.md) for narrow artifacts
+(archive/search results, card families, action strips, section-store packages, and
+known defect signatures). A binding-only edit does not authorize record backfill,
+schema provisioning, or conversion of preserved legacy nodes.
 
 ## Entry Criteria
 
-1. Site, target post/template id, role, render URL, and intended change are known.
+1. Site, role, render URL and intended change are known. Resolve the target
+   post/template ID, or record the [new page shell prerequisite](#new-public-page-shell).
 2. New EF builds have a Plan Document requirement decision: trivial single-widget edit or
    full `workflows/page-planning.md` pipeline.
 3. Existing data has a rollback export and Behavior Contract before mutation.
 
+### New public page shell
+
+Build and page-backed Archive need a real WordPress `page`, not an
+`elementor_library` template (`elementor_create` creates the latter). Read back
+by parent and slug across statuses and check URL conflicts first. If no suitable
+page exists, agree the intended parent, slug/title and publication policy; obtain
+approval to create a draft through the discovered native WordPress page owner.
+Verify the ID, `post_type=page`, draft status, parent and slug, or obtain that
+receipt from an authorized operator. Block tree apply if the shell is missing.
+Keep the draft unpublished until the tree passes pre-publication checks and
+publication is authorized; then verify the actual public canonical URL.
+
 ## Phase 0 - Preflight And Strategy
 
-**Entry:** Entry criteria are known; no mutation has occurred.
+**Entry:** Entry criteria are known; no tree mutation has occurred.
 
 1. Run `wpdev elementor:codegen` and require `wpdev elementor:codegen --check` to pass.
-2. For existing data, export the full JSON/tree and snapshot revisions:
-   ```bash
-   wpdev elementor:dump <site> all --post <id> --json > /tmp/before-<id>.json
-   wpdev elementor:tree <site> <id> > /tmp/before-tree-<id>.txt
-   wpdev elementor:revisions:prune <site> --post <id>
-   ```
+2. Resolve the target ID, including the approved shell receipt if needed. For an
+   existing target, capture the current stored tree, exact writer preimage and
+   restore evidence under [core rule 6](../references/core/rules.md).
 3. Inspect `templates/index.md` and choose exactly one strategy. For a full page or
    single/hub template, check the **Pages** table FIRST: when a non-legacy `scope: page`
    composition matches the target archetype, adopt it as the whole-page starting tree
@@ -55,18 +57,11 @@ are recorded.
 
 **Entry:** Phase 0 passes.
 
-1. Gather shared context once:
-   ```bash
-   wpdev elementor:schema <site>
-   wpdev elementor:dump <site> all --post <id> --json
-   wpdev elementor:tree <site> <id>
-   ```
-2. For Voxel CPT templates, gather fields and representative complete/sparse/typical data:
-   ```bash
-   wpdev voxel:fields <site> <cpt_key>
-   wpdev voxel:sample <site> <cpt_key>
-   wpdev voxel:data <site> --id <example_post_id>
-   ```
+1. Use [command discovery](../references/core/command-surface.md#wpdev-mcp-vs-cli)
+   to read the registered widget schema and the complete stored target tree.
+   A flattened inspection dump is not a build preimage.
+2. For Voxel CPT templates, use [CPT introspection](../references/core/command-surface.md#cpt-introspection)
+   for live fields and representative complete/sparse/typical record values.
 3. For loops/templates, read exact `ef-wrapper` loop/template props from committed SSOT.
 4. The `archive` page template is a `legacy-page-archive` starter for an intentionally
    retained page-backed search surface only. Never select it for a native CPT archive;
@@ -95,12 +90,12 @@ no open Critical plan finding remains.
 
 **Entry:** Phase 2 gate is green.
 
-1. Enumerate stable widget scopes and non-overlapping insertion/replacement paths.
-2. Batch 5-10 homogeneous widgets for `voxel-widget-builder` in build mode. Run waves no
-   larger than the host concurrency cap (default four batches).
-3. Require one common leaf envelope per widget with node JSON, schema source, insertion
-   path, binding evidence, and validation result.
-4. Retry rejected leaves at most twice; keep passing siblings.
+1. Partition, dispatch and validate `voxel-widget-builder` widget leaves in build mode
+   through [Bounded Atomic Dispatch Phases 1–3](../references/core/parallel-dispatch.md).
+   Use stable IDs and non-overlapping insertion/replacement paths, with shell assembly
+   where parent and child are both dispatched.
+2. Require one envelope per widget with node JSON, schema source, insertion path,
+   binding evidence, and validation result.
 
 **Exit:** Manifest coverage is exact; every required widget leaf is valid or explicitly
 blocked. Any required blocked leaf halts the build.
@@ -114,10 +109,8 @@ blocked. Any required blocked leaf halts the build.
    node ids and preserve untouched siblings byte-for-byte.
 3. Enforce one root `ef-wrapper` with `tag: main` for full pages/templates; a single atomic
    widget may remain unwrapped when that is the complete document.
-4. Scan the assembled tree, plus transitively included templates in scope, for content rows
-   whose `appearance.value` is `pill` or `button`. Their `variant` must be absent or
-   `dynamic`; reject any hard-coded visual variant unless the Plan records an explicit
-   user-requested exception. Do not conflate these row variants with card surface variants.
+4. Apply [core rule 5a](../references/core/rules.md) to the assembled tree and all
+   transitively included templates in scope. Record any explicit user exception in the Plan.
 5. Write `/tmp/built-<id>.json` once and validate it:
    ```bash
    wpdev elementor:validate --file /tmp/built-<id>.json
@@ -130,21 +123,14 @@ approved Plan.
 
 **Entry:** Phase 4 passes; rollback and confirmation gates are satisfied.
 
-1. Select the write mechanism from `references/core/elementor-mutation-tools.md`.
-2. For a full tree, run:
-   ```bash
-   wpdev elementor:import <site> <id> /tmp/built-<id>.json --save
-   ```
-3. For a surgical edit, run the approved `wpdev elementor:mutate` command. Do not use raw
-   `wp eval-file` for single-post Elementor mutations.
-4. Read `_elementor_data` back, compare owned paths with the aggregate, and assert that
-   every owned pill/button row has no `variant` cell or `variant.value == "dynamic"`.
-   Then run:
-   ```bash
-   wpdev elementor:lint <site> --post <id>
-   wpdev rebuild <site> --only purge
-   ```
-5. Append fingerprint, plan/gate, write, rollback, and read-back evidence to the build ledger.
+1. Select the [guarded document owner](../references/core/command-surface.md#write--verify)
+   for the assembled tree or approved surgical delta. Block if it cannot enforce
+   the reviewed preimage or supply the required save and derived-state effects.
+2. Read `_elementor_data` back, compare owned and retained paths with the
+   approved candidate, and recheck core rule 5a on persisted rows.
+3. Record [document save, live lint and cache evidence](../references/core/elementor-document-save.md#full-tree-import-and-save-verification)
+   separately. Append these, the fingerprint, Plan gate, write and restore
+   evidence to the build ledger.
 
 **Exit:** Stored data matches every owned path, untouched paths remain unchanged, lint is
 clean, CSS/save hooks ran, and caches are purged.
@@ -158,7 +144,11 @@ clean, CSS/save hooks ran, and caches are purged.
 3. Require screenshot inspection, computed-style assertions, rendered text/tag checks,
    console/page errors, network failures, canonical URL, and expected item counts.
 4. Compare existing-data DOM text with the Behavior Contract baseline.
-5. Route only failed scopes back to the owning repair task; keep passing scopes. Bound the
+5. For a new page, check the held draft before authorizing publication. Publish
+   only under the approved policy through the native page owner; rerun the URL
+   and render checks on the public canonical. Without publication approval,
+   report the verified draft and leave public acceptance pending.
+6. Route only failed scopes back to the owning repair task; keep passing scopes. Bound the
    verify-repair loop to the convergence rule in the dispatch contract.
 
 **Exit:** Every required URL/surface passes, or residual failures are reported as failures.

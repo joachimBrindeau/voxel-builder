@@ -73,6 +73,38 @@ A FAQ set passes only when:
 5. The set avoids duplicate intent and generic filler.
 6. Page-type gates pass: glossary rows are optional and genuine; local rows are
    locally specific; standalone FAQ pages reach 800+ total words.
+7. Keep evidence in the private review artifact, not in reader-facing phrases such
+   as “la fiche mentionne” or “les dépenses évoquées”. After replacing such a
+   phrase, reread the entire answer: a following “ils”, “elles” or “ces éléments”
+   can lose its antecedent. Preserve historical availability limits and explicit
+   eligibility conditions while removing source commentary; do not pad a clear,
+   source-limited answer merely to recover its earlier word count.
+
+## Explicit lexical exclusions and rich text
+
+When a user forbids words, treat that as a hard candidate gate, including conjugated
+forms when the excluded term is a verb. For Fonds Publics FAQ authoring, exclude
+standalone `pas`, the `disting*` root and forms of `relier`. Review complete answers
+against their page sources rather than substituting synonyms globally. Preserve
+eligibility and historical limits using explicit scope. A reviewer may not waive
+an explicit lexical exclusion as a stylistic exception. Scan all questions and
+answers again after assembly and native readback.
+
+Use native answer rich text: semantic paragraphs, restrained emphasis for a useful
+key condition, or a real list when several distinct items warrant it. Verify actual
+paragraph/emphasis/list elements in the native editor and public accordion; stored
+HTML alone does not prove formatting survived the binding.
+
+## FAQ-only apply preservation
+
+`voxel:apply-content` also requires a top-level `post_excerpt`. Populate it from
+that batch's fresh native read, never from the original authoring packet: a
+concurrent excerpt edit can otherwise be replaced even though `fields` contains
+only `faq`. Prepare the hash after freezing this fresh payload, retain rollback
+receipts, and compare complete core/non-FAQ values before and after each batch.
+When a receipt proves a stale empty excerpt replaced a nonempty preimage, restore
+only a still-empty current value through a freshly guarded owner write; preserve
+newer nonempty content and verify the result rather than replaying an old bundle.
 
 ## Source Query
 

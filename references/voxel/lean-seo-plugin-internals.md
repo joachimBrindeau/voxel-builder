@@ -51,7 +51,7 @@ The crawl/permalinks/linking map above is deep; the **meta** and **schema** modu
 - **Memoization + caching**: type enumerators and `build_uri`/`clean_slug` are `static`-cached per request; sitemap/HTML outputs are transient-cached 1h. Settings changes need a new request or `lean_seo_settings_flush_cache()`.
 - **`tweak` vs `crawl` category split**: `sitemap_exclude_types` / `sitemap_extra_types` / `sitemap_high_priority_types` live in `tweak`, NOT `crawl`. Easy to look in the wrong option.
 - **Non-page CPT at `post_parent=0` gets NO `_lean_seo_uri`** (avoids phantom bare-slug URLs) → keeps default `/cpt/slug`.
-- **Migration/import order**: `wp lean-seo permalinks parent-backfill` (assign parents) BEFORE `backfill` (persist URIs), then `verify`. Changing a default parent → re-run with `--previous-default=<old_id>`.
+- **Migration/import:** Follow the [parent and URI scope gate](lean-seo-crawl-permalinks.md#full-existing-record-parent-backfill). Mapping changes alone never authorize retroactive parent/URI writes.
 - **Voxel filter dependency**: `voxel_addon_hierarchy_*` filters are consumed but DEFINED by voxel-addon; without it they default to `[]` and only `page` + `public&&hierarchical` CPTs are managed.
 
 ## Related
