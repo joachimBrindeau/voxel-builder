@@ -1,8 +1,8 @@
 # Article delivery
 
 Use with [Content Generation](../../workflows/content-generation.md#complete-articles).
-A topic and a count trigger the full sequence. Research precedes drafts. Stop
-at candidates unless the user authorized writes for this site and status.
+A topic and a count trigger the full sequence. Research precedes drafts.
+Follow [delivery mode](../../workflows/content-generation.md#delivery-mode) for local publication and explicit overrides.
 
 ## Before drafting
 
@@ -43,36 +43,33 @@ at candidates unless the user authorized writes for this site and status.
   Answer directly, ground claims in inspected primary sources, distinguish
   evidence from guarantees and retain useful examples, tables, links and
   qualifications. Require specialist review where needed. Never invent bylines.
-- Use the user's n8n Humanizer. Load `using-n8n-skills-official` and applicable
-  workflow skills. Verify the configured queue and agent, pilot one fingerprinted
-  section, then process HTML and FAQ in bounded chunks. Reconcile execution IDs,
-  terminal status and outputs. Reject changes to facts, numbers, links, structure
-  or meaning. On failure retain originals, report the blocker before publication,
-  never edit the shared workflow or swap models. Retry only from current bytes.
+- Run the [mandatory n8n Humanizer](claude-seo-authoring.md#mandatory-n8n-humanizer)
+  on every authored field before independent review, including titles, metadata,
+  takeaways, HTML, FAQ and image text. Recheck receipts before delivery.
 
 ## Native delivery checklist per ID
 
 | Owner | Acceptance |
 |---|---|
-| WordPress | Intent-specific title, stable slug, approved status, clean post_content. Voxel h1 supplies exactly one visible H1. Preserve existing identity and out-of-scope fields. |
+| WordPress | Intent-specific title, stable slug, approved status, clean post_content. Voxel h1 supplies exactly one visible H1. Preserve existing identity and out-of-scope fields. Before creating a record, check that no post of any type (including attachments) owns the slug: WordPress would silently add `-2`/`-3`. Pick a distinct slug and map the internal links that point to it when the packet is built, without editing the humanized sources. |
 | WordPress post_excerpt | Write and deliver each meta description with slug and character count. Apply seo-content-brief and [excerpt review](lean-seo-excerpt-meta-descriptions.md) with the stricter article band: 130-150 characters, one specific plain sentence. Verify exact public meta description. |
 | Voxel sources | Distinct verified documents in native rows: source-title, source-url, source-author, source-publisher, source-date. Omit unknown optional cells, never invent them. |
 | Voxel faq | [FAQ](../../workflows/faq-authoring.md): useful, supported question and answer pairs, tested in the visible accordion. |
 | Voxel takeaways | [Key takeaways](../../workflows/key-takeaways.md): 3-5 independently useful conclusions with evidence, one texteditor value per row, e.g. {"value":"<p>…</p>"}. Check actual storage first. |
-| Voxel icon | Distinct, relevant, supported icon per article. Verify native storage and rendering. If REST rejects the type, use only an authorized typed content manifest with prepare, dry run, fingerprints and rollback. |
-| Featured media | Use seo-image-gen and seo-images with [image generation](image-generation.md) and [run gates](editorial-image-run-gates.md). Read the site's brand guide and inspect approved references; supply them to the generator. Review a pilot before batching and independently inspect every crop. Reject style drift, generic symbols, stray text and duplicates. Import optimized assets, attach by ID and verify descriptive alt. |
+| Voxel icon + featured media | [Editorial media contract](editorial-image-run-gates.md#editorial-media-contract): one native icon and one distinct approved featured image with reviewed alt per article. |
 
 Keep the three repeaters separate. Never mirror them in HTML. When migrating,
 remove only the matched legacy block (e.g. “À retenir”) in the same reviewed
 record delta. Compare all remaining bytes. Do not imply schema authorization.
 
-For MyProof read the workspace's myproof-illustration-guidelines.md and
-myproof-brand-guidelines.pdf plus both approved originals. Use NanoBanana Pro
-2K, professionals in action, technical engraving and risograph grain, #002234,
-#FFEEEB and sparse #C44536. No 3D. Export 1600 × 900 WebP under 200 KB.
-Use the approved risographie series, not rejected illustrations.
-
 ## Release evidence
+
+On a verified local `.test` site, publish each article as soon as its own text,
+image, alt and icon pass; never hold an accepted article for its siblings or ask
+again. Unwrap links to siblings that do not answer 200 yet (keep the anchor text),
+record them, and restore them when each target publishes. Create through native
+`POST /wp/v2/posts` with `status: publish`, `featured_media` and `voxel_fields`
+(h1, icon, faq, takeaways, sources) in one request, then read back every field.
 
 Run Claude Blog strict preflight for each final package: Capability Discovery,
 Format Completeness, Visual Verification, Content Review, Asset + Link Integrity.
