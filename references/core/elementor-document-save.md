@@ -7,6 +7,19 @@ Use when importing a full tree, testing native Publish/Update, or changing a sch
 1. Choose a writer using [Write + verify](command-surface.md#write--verify).
    The required write-time preimage and editor-equivalent save are independent
    capabilities; neither a tool name nor a fresh export supplies both.
+   For a live-only repair, verify separately that the full preimage is published,
+   the caller's reviewed hash uses the writer's raw encoding, and the write targets
+   that published document without saving, publishing or deleting staged work.
+   Treat the staged flag as presence evidence only; capture and check the staged
+   tree separately wherever the native owner exposes it. Require a proven non-touching
+   write path before applying: Publish can release unrelated edits, and a fresh export
+   cannot replace a caller-bound write-time comparison. For a manifest-based write, require the chosen
+   writer's deployed-schema dry run to pass on the reviewed bytes; offline lint or
+   a preview from another tool does not establish that this writer accepts them.
+   When filling an empty native template and exact tree preservation is required,
+   prefer the existing canonical import writer behind a write-time preimage check.
+   Reconcile the filter manifest and verify readback. Do not round-trip through
+   Elementor Save merely to copy the tree: it can prune defaults and add revisions.
 2. Read back one document at a time, recording exact comparison with the
    reviewed candidate and retained paths. Stop on unexplained differences before
    applying other documents; distinguish proven default pruning from data loss.
@@ -25,7 +38,7 @@ Use when importing a full tree, testing native Publish/Update, or changing a sch
 
 ## Native editor save preservation
 
-For row-level authoring constraints before save, see [native text and media row capabilities](elementor-card-row-mutations.md#native-text-and-media-row-capabilities).
+For row-level authoring constraints before save, see [native text and media row capabilities](elementor-card-surfaces.md#native-text-and-media-row-capabilities).
 
 1. Capture the full approved tree and native core/field state immediately before the
    browser save, separately from the original rollback export. Pin embedded iframe/script
@@ -42,7 +55,8 @@ For row-level authoring constraints before save, see [native text and media row 
    and core state again. Classify exact changed paths: proven schema-default pruning is
    distinct from stripped embeds, changed bindings or cleared `post_content`. A disabled
    Publish button and no visible error establish completion, not preservation.
-4. On forbidden drift, stop further saves and capture the post-save preimage. Restore
+4. In existing EF Navbar rows, check sibling label envelopes and stored highlight markup explicitly: a native save can promote a Voxel expression from `string` to `vx` and strip `<mark>` from an untouched sibling even when the edited link is saved correctly. Do not equate unchanged visible words with preservation.
+5. On forbidden drift, stop further saves and capture the post-save preimage. Restore
    only the verified QA-induced delta through guarded owner paths; compare against that
    fresh preimage so recovery cannot erase concurrent work. Keep approved repairs only
    when their separation from the drift is proven. Read back tree and core independently,
