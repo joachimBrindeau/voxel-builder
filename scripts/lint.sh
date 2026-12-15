@@ -47,6 +47,9 @@ else
   fail "SKILL.md frontmatter or router contract"
 fi
 
+heading "Reader-facing content"
+if python3 scripts/test-humanizer.py; then :; else fail "n8n Humanizer receipt checks"; fi
+
 heading "Shared script helpers"
 if sh scripts/test-lib.sh; then
   pass "wpdev root-discovery overrides"
