@@ -84,7 +84,7 @@
       "predicate": "authoring_build ⇒ exists(/tmp/BASELINE-<slug>.md) AND baseline.gap_list is non-empty" },
     { "id": "content-methodology", "scope": "prop", "phase": "plan", "severity": "C", "mode": "authoring",
       "criterion": "Every authored reader/SERP-facing field (h1, hook/meta, description body, faq, conversion-*, post_excerpt) was produced through claude-seo content methodology (Read-fallback of seo-content-brief + seo-local), passing: keyword placement, meta length ≤LEAN_SEO_DESC_LIMIT(155)/target 120–152, stated information-gain vs source, swap-test + ≥500-word/>60%-unique for location pages, E-E-A-T. Not ad-hoc prose.",
-      "evidence": "authored field values vs references/voxel/claude-seo-authoring.md §2 checklist; swap-test on the description; word/char counts",
+      "evidence": "For complete articles, rewrites and glossary entries start scripts/editorial.py run before research and resume through delivery (README.md#editorial-runs). Require report.json with no missing steps for the requested scope. Compare field values against references/voxel/claude-seo-authoring.md §2, swap-test and word/char counts.",
       "predicate": "∀ authored copy field f: f satisfies {keyword_placement, meta_len≤155, information_gain_stated, swap_test_pass(if location), eeat_signals} AND no fabricated program/stat" },
 
     { "id": "selector-found", "scope": "section/widget", "phase": "render", "severity": "C",
