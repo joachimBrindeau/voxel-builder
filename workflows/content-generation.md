@@ -6,6 +6,15 @@ or a body/`description` field — from source evidence, authored to the **field-
 spec** and applied through the sanctioned gated write path. This workflow produces
 content values; it never invents schema and never writes raw meta/SQL.
 
+## Complete articles
+
+“Rédige un article”, “seed le blog”, a topic batch or an end-to-end rewrite
+activates the [article delivery contract](../references/voxel/article-delivery.md)
+**before research or writing**, even without the words SEO, FAQ, excerpt, image
+or icon. It coordinates the phases below and their specialist handoffs. A named
+field-only change stays narrow. A brief, content draft and live article are
+different delivery states.
+
 ## When to Use
 
 - A CPT single's field is empty, thin, or off-spec across one or many records
@@ -30,8 +39,8 @@ content values; it never invents schema and never writes raw meta/SQL.
 
 ## Entry Criteria
 
-1. Site, target CPT, target field(s), and record set (one id, a query, or "all
-   published") are known.
+1. Site, target CPT, target fields and record set (IDs, query or planned
+   articles with unique intent and slug) are known.
 2. `wpdev voxel:fields` + `wpdev voxel:data` can read the CPT and a real sample.
 3. The 9router endpoint is reachable (`curl $NINEROUTER_URL/api/health`) or an
    equivalent authoring model is available.
@@ -163,7 +172,8 @@ failed or blocked rows retain their evidence and recovery status.
 
 **Actions:**
 
-1. Re-read a representative sample (complete + sparse + typical) from the DB and
+1. Re-read every article (for other backfills, a representative sample: complete,
+   sparse and typical) through the native owner and
    assert stored value equals generated value; report fill counts per field and
    length min/median/max within band.
 2. Verify the downstream surface: the meta-description resolver, `DefinedTerm`

@@ -127,6 +127,17 @@ if "[`local-page-justification.md`](local-page-justification.md)" not in geoloca
 if "[`local-page-justification.md`](local-page-justification.md) | geolocation |" not in workflow_index_content:
     errors.append("workflow index must classify local-page-justification as a geolocation sub-pipeline")
 
+article = ROOT / "references/voxel/article-delivery.md"
+for path, markers in [
+    (WORKFLOW_INDEX, ["content-generation.md#complete-articles"]),
+    (ROOT / "workflows/content-generation.md", ["## Complete articles", "../references/voxel/article-delivery.md"]),
+    (article, ["seo-cluster", "seo-content-brief", "seo-dataforseo", "api_request", "Claude Blog", "n8n Humanizer", "post_excerpt", "130-150", "sources", "faq", "takeaways", "icon", "desktop", "mobile"]),
+]:
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    for marker in markers:
+        if marker not in text:
+            errors.append(f"{path.name}: missing article contract: {marker}")
+
 if len(content) > 100_000:
     errors.append("SKILL.md exceeds 100,000 characters")
 

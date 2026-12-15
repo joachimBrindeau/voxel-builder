@@ -28,6 +28,7 @@ jobs:
       - name: Validate repository-owned contracts
         run: |
           python3 scripts/test-skill-contract.py
+          python3 scripts/test-editorial.py
           sh scripts/test-lib.sh
           python3 - <<'PY'
           from pathlib import Path

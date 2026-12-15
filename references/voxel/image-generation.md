@@ -8,8 +8,11 @@ skill catalog or configured-root read fallback.
 ## Model and backend preference
 
 - Treat NanoBanana Pro as a default for applicable Klarc-quality work only. Preserve explicit model, resolution and async approvals across resume; do not silently upgrade or switch backends.
-- Use the initial real-file smoke gate and reuse valid saved evidence when resuming. Refresh availability through discovery/status checks before considering another paid pilot.
-- If NanoBanana MCP is absent, do not silently switch to a lower-quality/generic backend for production images. Report the block and options.
+- Check availability without spending. Use the first approved target as the real-file pilot and reuse valid receipts on resume. Follow the [editorial image run gates](editorial-image-run-gates.md) for spend, independent review and delivery.
+- If the NanoBanana tools do not surface in `tool_search` but `hermes mcp list` shows the server enabled, drive it directly: a small stdio JSON-RPC client that reads the server's command/args from the Hermes config, runs `initialize` → `notifications/initialized` → `tools/call` (`set_model pro`, then `gemini_generate_image` / `gemini_edit_image` with absolute `output_path`), and skips non-JSON stdout lines. Resolve the API key in-process from the Hermes dotenv when the config entry is a placeholder (`***`, `${VAR}`); never print it. A `400 API key not valid` means the placeholder was passed through, not that the backend is down.
+- If NanoBanana is genuinely absent, do not silently switch to a lower-quality/generic backend for production images. Report the block and options.
+- Use the site's approved medium and palette. Where supplied originals govern the style, compare existing images for composition collisions, not as substitute references. Vary the viewpoint, action and setting.
+- Laptops attract brand logos; prompt "closed unbranded laptop" or remove the mark with one `gemini_edit_image` pass, then re-QA.
 
 ## Art direction
 
@@ -47,23 +50,30 @@ Use these as starting motifs, then vary scene/action per item so pixels stay uni
 ## Batch discipline
 
 - Large batches use block-and-approve by default. If user explicitly chooses full autonomous, continue but keep family progress and QA logs.
-- Use subagents for prompt authoring only in this route; they return JSON. The active coordinator owns generation, pixel QA and authoritative imports, keeping paid/write ownership singular.
+- Separate prompt authors from independent prompt and pixel reviewers. Workers return bounded artifacts and verdicts; only the coordinator submits paid jobs and imports accepted files.
 - Verify prompt file count and IDs before generation.
 
 ## WordPress and Voxel upload specifics
 
-- Convert to WebP before upload.
 - For Klarc service/post heroes, use 1600×900 unless changed.
 - Import through the audited `wpdev` surface described in `../core/command-surface.md`. Where its supported WP-CLI path returns `--porcelain`, require exactly one numeric attachment-ID line amid notices or hook output.
 - Verify the native attachment/featured mapping by authoritative readback, not only CLI output.
 - Distinct attachment IDs do not prove uniqueness. Hash the actual files on disk.
 - Use LSCache/WP/Elementor purge paths after upload.
 - Keep Voxel source-of-truth boundaries: media changes belong to attachments/post meta; do not mutate Elementor/Voxel templates unless the image surface is template-owned.
+- For a mounted-path import, use a task-owned staging directory under `wp-content/uploads/` that the site process can traverse. Apply file permissions to the staged file, not to the directory: `0664` lacks directory search permission. Supply reviewed `--title --alt --porcelain`, retain the receipt and reconcile the attachment before removing only task-owned staging files.
+
+## Placing images in an EF page tree
+
+- Copy the media row shape from a live export (`ef-content-block-row` with `kind: media`, `media_type: image`, `media_image.src` as `image-src` → `image-attachment-id`, `size: large`, `media_image_alt_mode: custom`, `media_position` responsive `top-main`); never hand-invent it.
+- In a two-column hero, put the image in the secondary column card, not above the H1: an image over the H1 pushes the title/CTA below the fold and reads as a caption, and leaves the other column short. Mark only the first image `eager` (it gets `fetchpriority=high`); the rest `lazy`.
+- Accept in the browser at desktop and mobile: every `main img` loaded with alt, no horizontal overflow, then a full-page vision pass for crops, glued headings and column voids.
 
 ## QA acceptance
 
 - Minimum score follows user floor; for the Klarc unique post/service run, floor is 8/10.
-- Hard gates: source-grounded depiction, approved backend/settings, required dimensions/format, exact person counts, credible anatomy/process geometry and no prohibited text/logos. Apply final-file QA and honest provenance gates; metadata stripping is not proof of authentic photography.
+- Hard gates (reject): legible text or pseudo-text; screen, logo or interface; a clearly off-palette colour; eyes cut by the rendered hero crop; wrong anatomy; collage, panels or photographic blur; copy of a reference; a misleading reading (money handover, firing, violence); an off-topic scene. Also required dimensions/format and honest provenance; metadata stripping is not proof of authentic photography.
+- Notes only, never a rejection: prompt-detail fidelity, character gender, approximate gesture, cut hair, crops the template hides (for example a title card over the mobile hero).
 - Vision-QA topic ambiguity can be advisory when page heading disambiguates, but under-floor images must be regenerated or edited.
 
 ## Image metadata and provenance

@@ -55,6 +55,24 @@ are host-independent — see
 - **`examples/`** — golden `_elementor_data` fixtures for EF starting trees and current Voxel `ts-*` widget shapes, with runtime provenance in `examples/README.md`.
 - **`scripts/`** — the canonical lint, EF codegen/docs synchronization, prerequisite checks, validators, and generated-reference tooling.
 
+### Editorial runs
+
+For [complete content](workflows/content-generation.md), run [editorial.py](scripts/editorial.py) before research, then repeat the same command after each result. One private directory per target, outside the skill. Example from the skill root:
+
+```bash
+run=$(mktemp -d)
+printf '%s\n' '{"topic":"Comment tester les accès à une dataroom ?","language":"fr","market":"FR"}' > "$run/input.json"
+python3 scripts/editorial.py run --site my-proof --model ultra --workflow article --dir "$run"
+```
+
+- `plan` instead of `run` lists skills, reference paths and required output keys without executing anything. Use `rewrite` for an existing article, `glossary` for a term. `--through blog-brief` stops at a brief, not delivery. Append `--live` only **after** the parent workflow has published, to include page, schema and browser checks. The command never publishes.
+- Supply the actual product evidence, audience, locale and authorized scope in `input.json`. Add `exclude` and `competitors` lists of literal phrases or domains. These extend `policies/<site>.json` when present. Research can inspect competitors. Briefs, copy and final files cannot cite listed names. Check product fit and other variants editorially, not by substring alone.
+- On exit 1 inspect `missing`, `error` and `next` in `report.json`. Resolve missing dependencies first. Otherwise execute **only** the requested skill on the supplied inputs, following `next.json` instructions and references. Load conditional references as directed. Save its actual result as the JSON object at `output`, using `requires` as the minimum keys. Never substitute a declaration of execution. A corrected result invalidates older downstream files. Reuse scoped research instead of repeating paid calls.
+- `--runner /absolute/helper` optionally calls an existing host adapter with `next.json` as its sole argument. It must return one result object on stdout, or exit nonzero. No adapter means the current agent does that work inline. `--jcode-writer` takes precedence for article writing only: it invokes Jcode with the selected model and checks returned metadata. Do not pass an adapter for other work if delegation is restricted to writing.
+- Preserve raw reports. Return ranked `results` with `url`, verified `claims` with `url` and `verified: true`, and the Humanizer verifier's `receipts` alongside the processed `copy`. If explicitly approved, pass `--humanizer-model ID` on each run to verify a different n8n model without changing the writer or the shared workflow. Otherwise both must match `--model`. Source checks, humanization and independent review remain the parent workflow's responsibility.
+- For articles, assemble the Claude Blog package in `draft/` with one `<slug>.md`, HTML, PDF, media and review. Use the Blog Python environment. The script runs `analyze_blog.py` before `blog-analyze.json` (editorial judgment) and `blog_preflight.py --strict` before completion. Set `CLAUDE_BLOG_SCRIPTS_DIR` to the absolute installed helper directory for a nonstandard layout. For browser results return `desktop` and `mobile` objects with `passed: true` and evidence.
+- Repeat `--skills DIR` to supply explicit roots containing `<name>/SKILL.md` instead of auto-discovery. Exit 0 means the selected scope passed its structural checks, not that prose quality, live publication or external provider availability was independently established.
+
 ### Curation route
 
 Voxel entity-data curation (profile/user repairs, duplicate merges, delete safety, field

@@ -1,5 +1,7 @@
 # Bulk excerpt / meta-description optimization (lean-seo)
 
+For a complete article, rewrite or glossary entry, start the [editorial run](../../README.md#editorial-runs) before research and resume it after each step. Do not start a full run for a field-only edit.
+
 Redraft WordPress `post_excerpt` values (and the real per-CPT description source) as SEO meta
 descriptions across all CPTs. Strips AI markers, enforces a 120–155 char limit, applies per-CPT
 intent rules, and runs an LLM row-by-row review when asked.

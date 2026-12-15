@@ -45,7 +45,7 @@ wp option get lean_seo_markdown_field_maps
 wp option update lean_seo_markdown_field_maps "$(python3 -c 'import json; print(json.dumps(json.load(open("/tmp/maps.json")), ensure_ascii=False))')"
 ```
 
-The admin UI (`modules/llms/settings.php` + `assets/markdown-fields.js`) exposes `text_fields`, `sections`, `repeaters`, `dtag_fields`, and `relations` tables; the AJAX save (`includes/settings-ajax.php`) sanitizes each. Adding a new map shape = touch all four (PHP renderer, admin UI, JS serializer, AJAX sanitizer).
+The admin UI (`modules/llms/settings.php` + `modules/llms/assets/markdown-fields.js` in `plugins/custom/lean-seo`) exposes `text_fields`, `sections`, `repeaters`, `dtag_fields`, and `relations` tables; the AJAX save (`includes/settings-ajax.php`) sanitizes each. Adding a new map shape = touch all four (PHP renderer, admin UI, JS serializer, AJAX sanitizer).
 
 The option is a **JSON string**, not a serialized PHP array — a manual `update_option` with an array breaks `lean_seo_get_md_field_maps()` (it `json_decode`s; legacy arrays tolerated on read only), so always encode. There are no baked per-CPT maps: every CPT with no configured fields uses rendered HTML-to-Markdown uniformly.
 

@@ -18,7 +18,9 @@ field name, or acceptance check is not another task.
      of an existing type is not a new CPT. The public archive/results surface has its own
      owner; inspect registry and index there, and hand off a separately needed definition
      repair rather than re-registering the type.
-   - **Editorial:** Visible FAQ writing or FAQ-only review goes to FAQ; JSON-LD goes
+   - **Editorial:** “Rédige des articles”, “seed le blog”, or a full article rewrite
+     starts with [the article contract](content-generation.md#complete-articles) even
+     when the user gives only a topic and count. Visible FAQ writing or FAQ-only review goes to FAQ; JSON-LD goes
      to settings. Multi-field quality reports (including FAQ rows) go to content review.
      General new field copy goes to content generation; body and requested FAQ rows
      are separate authoring tasks. Exception: complete Organization profiles, imported
@@ -67,7 +69,7 @@ field name, or acceptance check is not another task.
 | [`faq-authoring.md`](faq-authoring.md) | Visible Q&A-only authoring/review | Supported rows or per-row review; when applying, native read-back + public accordion proof |
 | [`key-takeaways.md`](key-takeaways.md) | Visible summary block (key takeaways and TL;DR) above existing content | Supported takeaway rows with evidence, or verified curation handoff with placement proof |
 | [`identity-linking.md`](identity-linking.md) | CPT-agnostic `sameAs` identity research and record population | Reviewed identity manifest + reversible Voxel apply + settings handoff |
-| [`content-generation.md`](content-generation.md) | CPT field content generation/backfill | On-spec candidates or per-record gated apply + rendered proof |
+| [`content-generation.md`](content-generation.md) | Write, seed or rewrite articles; CPT field generation/backfill | Reviewed SEO package, native fields and images, or per-record gated apply + rendered proof |
 | [`content-review.md`](content-review.md) | QA of existing CPT field content against field-scoped spec | Per-field verdict report + routed fix list (read-only) |
 | [`integrity-loop.md`](integrity-loop.md) | Database-wide read-only Voxel record and taxonomy integrity | Resumable checkpoint + complete evidence report + exclusive owner handoffs |
 | [`geolocation.md`](geolocation.md) | Canonical service to city-child derivation | Gated city-unique geo-child + Route M/S/C + browser evidence |
