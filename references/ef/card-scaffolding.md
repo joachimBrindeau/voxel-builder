@@ -45,6 +45,15 @@ resolves on every CPT; `@post(hook)` resolves only when the CPT defines a `hook`
 Never bind a field-scoped tag on a CPT that lacks that field — it renders empty silently.
 Verify each secondary/summary binding against `wpdev voxel:fields` before mutation.
 
+## Fork a card from a revision
+
+When the current layout and a historical layout must coexist, fork the library document rather than restoring over the current card or scaffolding a family.
+
+1. Before renaming, save the matching revision’s full typed tree and the parent’s raw tree hash, title, slug, library type and terms. Check target-name collisions and the actual CPT’s base/custom card IDs; the title prefix need not be the CPT key. Back up before editing because a title update can rotate retained revisions.
+2. Rename only the current library title. Clone the parent into a separate draft: `wpdev wp <site> post create --from-post=<parent> --post_type=elementor_library --post_title=<title> --post_name=<slug> --post_status=draft --porcelain`. Verify the draft has the parent’s tree hash. Check `elementor_library_type` terms independently of `_elementor_template_type`: cloning can copy the metadata without the taxonomy term. Add only missing source terms and read them back.
+3. Run `elementor:apply-data` against the **draft ID**, using the revision tree and the draft’s verified preimage hash. Dry-run first; apply with `--yes --rollback=<new-private-path>`. Compare decoded typed trees before publication and after publication/cache purge; equivalent JSON can have different byte hashes.
+4. Verify the original ID retains its original tree hash under the new title. Register the requested sizes on the owning CPT using the published IDs. Preserve unrelated registrations and existing selector keys; stop on conflicting ownership. Run `wpdev voxel:templates <site>` and inspect the rows for `voxel:<key>`: require one `custom_card` per requested variant and the `card` row pointing to large unless a different default was requested. Link both editors and identify the verified default. Verify a populated consumer before claiming that a dynamic background image renders.
+
 ## Clean Replacement Protocol
 
 When the user asks to delete every existing preview card and rebuild cleanly:
@@ -63,7 +72,7 @@ When the user asks to delete every existing preview card and rebuild cleanly:
    templates. Block if the retirement or replacement safeguards are unavailable.
 5. Apply the approved four-card scaffold through the guarded owner. Read back its
    updated `custom_templates.card[]` and check that no stale registrations remain.
-6. Run `wpdev voxel:templates <site> --type <key>` and prove the base `card` row and
+6. Run `wpdev voxel:templates <site>`, select the rows owned by `voxel:<key>`, and prove the base `card` row and
    `custom_card` large row both point to the generated large ID.
 7. Run the audit again. Completion requires exactly four `present` rows and zero
    label drift, duplicates, stale entries, or missing slots.

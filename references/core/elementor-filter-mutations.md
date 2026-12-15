@@ -48,6 +48,8 @@ unless their replacement is authorized.
 
 ## Filter-row derived-state recovery
 
+A guarded `elementor:apply-data` write does not run the editor save hook. Reconcile the published document against its expected-after hash even if live lint reports no findings: fixed-only loops can pass lint with an old manifest. Moving a predicate between post types keeps its expression hash but changes its typed source ID. Verify/build the destination type's source and invalidate page cache only after its generation is complete.
+
 After a guarded filter-row write, re-export even if `elementor:mutate` exits during lint: persistence can succeed before lint rejects a stale manifest or unrelated baseline findings. Reconcile only the affected document with `ef_filter_reconcile_document`, register each canonical typed source through `ef_filter_index_register_source` when absent, complete its bounded build chunks through `ef_filter_index_build_source`, and require active complete generations before browser testing. A build call on an unregistered source silently does nothing; inspect source status and active generation rather than trusting the call's exit status. These are derived-state maintenance operations, not replacements for the guarded tree writer. A full cache purge can warm an intermediate filterless page before reconciliation; purge the affected canonical public URLs after readiness and verify without cache-bypass parameters. Treat rebuild warm-up timeouts separately from a completed purge.
 
 ## Profile collections and new filter readiness

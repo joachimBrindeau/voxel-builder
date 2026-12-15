@@ -23,6 +23,7 @@ Resolve the public entry from the authoritative record permalink and a real inco
    destination does not prove that a drawer or backdrop leaves focus unobscured. Identify
    anchors by label and resolved URL, then use their actual `getAttribute('href')` when
    constructing an authored-attribute selector; relative hrefs need not equal resolved URLs.
+   For responsive clones, assert text and destination on all emitted anchors, but check accessible names and activation on the visible instance at each breakpoint; a hidden clone is not an unnamed visitor control. If the link opens a new tab, arm the new-page listener before activating it, then assert the settled URL and destination-specific content in that tab. For modal-to-link cutovers, also assert the source page did not open the former dialog or request the provider embed; do not submit the external form.
    For corpus-wide links, persist each observed URL
    and destination heading incrementally and compare the deduplicated set with the complete
    expected inventory; direct navigation to the destination is not link activation.
@@ -89,7 +90,13 @@ For per-record destination review, record the exact linked phrase and governing 
    separately from strict focus containment and background pointer inertness, because
    successful activation and focus return do not establish either boundary. Wait for the
    dialog's finite animations before bounds/screenshots; nonzero geometry alone can capture
-   its entrance.
+   its entrance. To verify scroll lock, start from a nonzero page offset and send a
+   native wheel event at explicit coordinates outside the settled dialog box but inside
+   the viewport. The top-layer backdrop can retarget `elementFromPoint()` to the dialog
+   even outside its box; use geometry to classify the input. Compare against the same
+   wheel input inside the dialog and distinguish root scroll from internal overflow.
+   After Escape, check exact opener focus **and** its viewport bounds; focus restoration
+   with `preventScroll` can return to an offscreen opener if the background moved.
 4. For a pure navigation group with a separate drill control, verify native empty-URL
    rendering before replacing a `#` placeholder with another destination. When supported,
    use the existing typed source envelope with an empty URL so the label becomes a

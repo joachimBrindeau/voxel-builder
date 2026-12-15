@@ -45,7 +45,7 @@ For a redirect batch, prove:
 - cache/purge occurred once for the committed batch;
 - a failed batch left table/cache state unchanged.
 
-`wpdev seo:url-diff` follows redirects and cannot prove the first status or hop count. Use a hop-aware browser/client assertion for redirect lifecycle verification.
+After a native slug/parent save, probe the old path, its slash variant, and a query-bearing request before adding a rule: the save hook may already own the redirect. Use `curl -sS -o /dev/null -D - '<legacy-url>'` without `-L` to see the first status and `Location`; require a direct permanent redirect to the clean canonical and preserved query parameters where expected. Fetch the destination separately. `wpdev seo:url-diff` follows redirects, so its final `200` cannot establish the first hop.
 
 ## Gotchas
 

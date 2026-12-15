@@ -173,6 +173,18 @@ The **single** and **card** templates diverge from the public-content default in
 
 Otherwise the template-build pipeline is identical: `wpdev voxel:cards`, then Elementor build pipeline for single/archive widget JSON.
 
+### Participant field writes
+
+For buyer decisions on supplier proposals, load `participant-field-authorization` for the general contract. Resolve the persisted parent request and its actual author, not client input or a proposal-read policy that also admits the supplier. Keep native action authorization and the native bulk submission writer independently covered; neither a visible action nor a hidden form control is authorization.
+
+- Trace `ts-create-post` and the installed submission controller. Signed allowed keys can derive from schema visibility rather than a widget allowlist. Check sanitized values even if the final writable-field list excludes the decision; Voxel sanitizes the schema before filtering. The pre-persistence `voxel/frontend/after_post_validation` hook receives values by value: reject unauthorized changes there, not by trying to rewrite controller locals. Permit a neutral initial value and an unchanged existing decision. For omitted initial values, verify native `post_updated` timing (fields/events already ran; `previous_status=null` identifies creation) and initialize only an empty new decision.
+- If supplier-only visibility is needed and the action must stay visible for an existing buyer, use the native hide rules `user:is_author` OR empty `@post(id)` for the form surface, not a global step/field hide. Keep field-scoped authorization independent.
+- Run the real native controller in the offline test harness with shared registry-backed Voxel stubs; guard loading `Base_Controller` across suites. Require no persistence on denied edits, field-only access for the related buyer and unchanged whole-post permissions. Include create/edit, relationship and ownership changes, wrong parent type, password/status, administrators, disabled updates and retained supplier access to unrelated fields.
+
+### Private attachment revocation
+
+Use `private-download-revocation-evidence` for the general byte-level browser procedure. Begin with the download URL emitted by the actual Voxel attachment field and match it to its registered AJAX handler; a guessed action can return empty HTTP 200. For proposals, check proposal unpublish and parent-request unpublish independently, as well as actor membership and session revocation. Restore reversible fixture state and do not equate republishing with revalidating revoked sessions.
+
 ### Phase 7 deltas — verify exclusion + DM UI
 
 In addition to the standard Phase 7 checks:

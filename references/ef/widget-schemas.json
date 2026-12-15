@@ -478,6 +478,7 @@
         },
         "own_height": {
           "control": {
+            "forceOnWhen": "sticky",
             "kind": "switch",
             "label": "Own height",
             "section": "settings"
@@ -595,7 +596,8 @@
             "secondary_light",
             "secondary_white",
             "positive",
-            "negative"
+            "negative",
+            "gold"
           ],
           "primitive": "string"
         }
@@ -1046,7 +1048,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -1942,7 +1944,7 @@
                 ]
               },
               "default": "body",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -2014,7 +2016,7 @@
                 ]
               },
               "default": "p",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -2191,6 +2193,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -2240,6 +2244,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -2335,10 +2341,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -2378,7 +2386,6 @@
             "media_after_label",
             "action_enabled",
             "tooltip_enabled",
-            "source_format",
             "numbering_enabled",
             "description_enabled",
             "media_position",
@@ -2842,7 +2849,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -2915,9 +2922,11 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -3143,10 +3152,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -3470,7 +3481,7 @@
                 "select": "Add the card selection checkbox.",
                 "spacer": "Consume available space, pushing following content to the bottom in stacked layouts or to the end in inline layouts. The parent must have free space to distribute.",
                 "table": "Add a native table with header-driven columns and manual rows.",
-                "text": "Add plain text, pills, or buttons with an optional independent field label and shared capabilities.",
+                "text": "Add text, pills, or buttons with an optional independent field label and shared capabilities.",
                 "toc": "Add links to headings on the page."
               },
               "enumLabels": {
@@ -4139,12 +4150,12 @@
                 "label": "Limit rows",
                 "preserveWhenHidden": true,
                 "relevantWhen": {
-                  "loop": true
+                  "canLimitRows": true
                 },
                 "section": "content"
               },
               "default": false,
-              "description": "Limit the visible rows of this loop and reveal the remaining items through the shared disclosure control.",
+              "description": "Limit the visible rows of this group or loop and reveal the remaining items through the shared disclosure control.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -5071,7 +5082,7 @@
                 "settings"
               ],
               "enumDescriptions": {
-                "login": "Sign in with existing password credentials.",
+                "login": "Sign in with an email link or password.",
                 "register": "Create a new account with a chosen password.",
                 "settings": "Manage the signed-in account. Guests see the sign-in form."
               },
@@ -5601,6 +5612,38 @@
                 "rowPart": "search-source-row"
               }
             },
+            "sign_in_method": {
+              "control": {
+                "default": "magic",
+                "kind": "segmented",
+                "label": "Preferred sign-in method",
+                "section": "content",
+                "when": {
+                  "field": "kind",
+                  "value": "auth"
+                }
+              },
+              "default": "magic",
+              "description": "The first method shown when signing in. Visitors can switch without leaving the card.",
+              "dynamicCapability": {
+                "directVx": true,
+                "nestedDynamicLeaves": false,
+                "source": "primitive-default"
+              },
+              "enum": [
+                "magic",
+                "password"
+              ],
+              "enumDescriptions": {
+                "magic": "Show the form for requesting a sign-in link by email first.",
+                "password": "Show the email and password fields first."
+              },
+              "enumLabels": {
+                "magic": "Email link",
+                "password": "Password"
+              },
+              "primitive": "string"
+            },
             "social_label": {
               "control": {
                 "kind": "text",
@@ -5644,52 +5687,6 @@
                 "rowPart": "sort-item-row"
               }
             },
-            "source_format": {
-              "control": {
-                "default": "rich_text",
-                "kind": "select",
-                "label": "Source format",
-                "preserveWhenHidden": true,
-                "section": "content",
-                "when": [
-                  {
-                    "field": "kind",
-                    "value": "text"
-                  },
-                  {
-                    "field": "appearance",
-                    "value": "plain"
-                  },
-                  {
-                    "field": "field_enabled",
-                    "operator": "ne",
-                    "value": true
-                  },
-                  {
-                    "field": "tag",
-                    "value": "rich_text"
-                  }
-                ]
-              },
-              "default": "rich_text",
-              "description": "Interpret rich-text content as HTML with shortcodes, sanitized HTML without shortcodes, or literal text. Plain text escapes resolved bindings and supports a row link.",
-              "dynamicCapability": {
-                "directVx": true,
-                "nestedDynamicLeaves": false,
-                "source": "primitive-default"
-              },
-              "enum": [
-                "rich_text",
-                "html",
-                "plain"
-              ],
-              "enumLabels": {
-                "html": "HTML without shortcodes",
-                "plain": "Plain text",
-                "rich_text": "HTML and shortcodes"
-              },
-              "primitive": "string"
-            },
             "style": {
               "control": {
                 "kind": "select",
@@ -5727,7 +5724,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -5768,7 +5765,7 @@
                 }
               },
               "default": "",
-              "description": "Optional submit button label override. Leave empty for the mode default.",
+              "description": "Optional password or registration button label override. Leave empty for the mode default.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -6030,7 +6027,7 @@
                 ]
               },
               "default": "h3",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -6318,6 +6315,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -6367,6 +6366,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -6445,7 +6446,7 @@
                 }
               },
               "default": "",
-              "description": "Primary authored content for text, accordion, and custom-code rows. Text rows use the rich-text editor when Tag is Rich text. Comparison headings can combine ordered URL selections, for example: Compare: @post_from(request.1,title) and @post_from(request.2,title).",
+              "description": "Primary authored content for text, accordion, and custom-code rows. Rich text supports HTML and WordPress shortcodes. Comparison headings can combine ordered URL selections, for example: Compare: @post_from(request.1,title) and @post_from(request.2,title).",
               "dynamic": true,
               "dynamicCapability": {
                 "directVx": true,
@@ -6509,10 +6510,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -7683,7 +7686,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -8922,7 +8925,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -8998,7 +9001,7 @@
                 ]
               },
               "default": "span",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -9177,6 +9180,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -9226,6 +9231,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -9321,10 +9328,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -9380,7 +9389,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -9510,7 +9519,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -9582,7 +9591,7 @@
                 ]
               },
               "default": "span",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -9692,10 +9701,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -9804,6 +9815,38 @@
           },
           "primitive": "string",
           "translatable": true
+        },
+        "notification_message": {
+          "control": {
+            "dynamicScope": "form-notification",
+            "kind": "richtext",
+            "label": "Message",
+            "section": "notification"
+          },
+          "description": "Leave empty to use the existing answer summary. A custom message replaces that summary.",
+          "dynamic": true,
+          "dynamicCapability": {
+            "directVx": true,
+            "nestedDynamicLeaves": false,
+            "source": "authored"
+          },
+          "primitive": "richtext"
+        },
+        "notification_subject": {
+          "control": {
+            "dynamicScope": "form-notification",
+            "kind": "text",
+            "label": "Subject",
+            "section": "notification"
+          },
+          "description": "Leave empty to use the generated subject.",
+          "dynamic": true,
+          "dynamicCapability": {
+            "directVx": true,
+            "nestedDynamicLeaves": false,
+            "source": "authored"
+          },
+          "primitive": "string"
         },
         "recipients": {
           "control": {
@@ -10014,10 +10057,12 @@
             "secondary_light",
             "secondary_white",
             "positive",
-            "negative"
+            "negative",
+            "gold"
           ],
           "enumLabels": {
             "dynamic": "Dynamic",
+            "gold": "Gold",
             "negative": "Negative",
             "positive": "Positive",
             "primary": "Primary",
@@ -10754,6 +10799,11 @@
           "description": "Only configured recipient rows receive this form submission.",
           "id": "recipients",
           "label": "Email recipients"
+        },
+        {
+          "description": "One shared notification is sent to every configured recipient, including any Input recipients. This is not a separate visitor confirmation.",
+          "id": "notification",
+          "label": "Email notification"
         }
       ]
     },
@@ -11181,6 +11231,8 @@
             "go_back",
             "select_addition",
             "back_to_top",
+            "go_to_next",
+            "go_to_previous",
             "action_login",
             "action_register",
             "action_logout",
@@ -11230,6 +11282,8 @@
             "edit_post": "Edit post",
             "get_directions": "Get directions",
             "go_back": "Go back",
+            "go_to_next": "Go to next",
+            "go_to_previous": "Go to previous",
             "open_flyout": "Open flyout",
             "open_menu": "Open menu",
             "open_modal": "Open modal",
@@ -11278,9 +11332,11 @@
             "secondary_light",
             "secondary_white",
             "positive",
-            "negative"
+            "negative",
+            "gold"
           ],
           "enumLabels": {
+            "gold": "Gold",
             "negative": "Negative",
             "positive": "Positive",
             "primary": "Primary",
@@ -11359,7 +11415,7 @@
             "section": "banner"
           },
           "default": false,
-          "description": "Let visitors dismiss the announcement for the current page view.",
+          "description": "Let visitors dismiss the announcement until its message or label changes.",
           "dynamicCapability": {
             "directVx": true,
             "nestedDynamicLeaves": false,
@@ -11496,6 +11552,52 @@
             ]
           },
           "translatable": true
+        },
+        "banner_variant": {
+          "control": {
+            "cascadeFrom": "variant",
+            "cascadeTransform": "variant_base",
+            "default": "dynamic",
+            "kind": "select",
+            "label": "Variant",
+            "section": "banner"
+          },
+          "default": "dynamic",
+          "description": "Button or pill colors. Dynamic derives its paint from the nearest contextual surface.",
+          "dynamicCapability": {
+            "directVx": true,
+            "nestedDynamicLeaves": false,
+            "source": "primitive-default"
+          },
+          "enum": [
+            "dynamic",
+            "transparent",
+            "white",
+            "primary",
+            "primary_light",
+            "primary_white",
+            "secondary",
+            "secondary_light",
+            "secondary_white",
+            "positive",
+            "negative",
+            "gold"
+          ],
+          "enumLabels": {
+            "dynamic": "Dynamic",
+            "gold": "Gold",
+            "negative": "Negative",
+            "positive": "Positive",
+            "primary": "Primary",
+            "primary_light": "Primary Light",
+            "primary_white": "Primary White",
+            "secondary": "Secondary",
+            "secondary_light": "Secondary Light",
+            "secondary_white": "Secondary White",
+            "transparent": "Transparent",
+            "white": "White"
+          },
+          "primitive": "string"
         },
         "breadcrumb": {
           "control": {
@@ -11638,7 +11740,8 @@
             "secondary_light",
             "secondary_white",
             "positive",
-            "negative"
+            "negative",
+            "gold"
           ],
           "primitive": "string"
         }
@@ -12089,7 +12192,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -12985,7 +13088,7 @@
                 ]
               },
               "default": "body",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -13057,7 +13160,7 @@
                 ]
               },
               "default": "p",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -13234,6 +13337,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -13283,6 +13388,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -13378,10 +13485,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -13421,7 +13530,6 @@
             "media_after_label",
             "action_enabled",
             "tooltip_enabled",
-            "source_format",
             "numbering_enabled",
             "description_enabled",
             "media_position",
@@ -13885,7 +13993,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -13958,9 +14066,11 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -14186,10 +14296,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -14513,7 +14625,7 @@
                 "select": "Add the card selection checkbox.",
                 "spacer": "Consume available space, pushing following content to the bottom in stacked layouts or to the end in inline layouts. The parent must have free space to distribute.",
                 "table": "Add a native table with header-driven columns and manual rows.",
-                "text": "Add plain text, pills, or buttons with an optional independent field label and shared capabilities.",
+                "text": "Add text, pills, or buttons with an optional independent field label and shared capabilities.",
                 "toc": "Add links to headings on the page."
               },
               "enumLabels": {
@@ -15182,12 +15294,12 @@
                 "label": "Limit rows",
                 "preserveWhenHidden": true,
                 "relevantWhen": {
-                  "loop": true
+                  "canLimitRows": true
                 },
                 "section": "content"
               },
               "default": false,
-              "description": "Limit the visible rows of this loop and reveal the remaining items through the shared disclosure control.",
+              "description": "Limit the visible rows of this group or loop and reveal the remaining items through the shared disclosure control.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -16114,7 +16226,7 @@
                 "settings"
               ],
               "enumDescriptions": {
-                "login": "Sign in with existing password credentials.",
+                "login": "Sign in with an email link or password.",
                 "register": "Create a new account with a chosen password.",
                 "settings": "Manage the signed-in account. Guests see the sign-in form."
               },
@@ -16644,6 +16756,38 @@
                 "rowPart": "search-source-row"
               }
             },
+            "sign_in_method": {
+              "control": {
+                "default": "magic",
+                "kind": "segmented",
+                "label": "Preferred sign-in method",
+                "section": "content",
+                "when": {
+                  "field": "kind",
+                  "value": "auth"
+                }
+              },
+              "default": "magic",
+              "description": "The first method shown when signing in. Visitors can switch without leaving the card.",
+              "dynamicCapability": {
+                "directVx": true,
+                "nestedDynamicLeaves": false,
+                "source": "primitive-default"
+              },
+              "enum": [
+                "magic",
+                "password"
+              ],
+              "enumDescriptions": {
+                "magic": "Show the form for requesting a sign-in link by email first.",
+                "password": "Show the email and password fields first."
+              },
+              "enumLabels": {
+                "magic": "Email link",
+                "password": "Password"
+              },
+              "primitive": "string"
+            },
             "social_label": {
               "control": {
                 "kind": "text",
@@ -16687,52 +16831,6 @@
                 "rowPart": "sort-item-row"
               }
             },
-            "source_format": {
-              "control": {
-                "default": "rich_text",
-                "kind": "select",
-                "label": "Source format",
-                "preserveWhenHidden": true,
-                "section": "content",
-                "when": [
-                  {
-                    "field": "kind",
-                    "value": "text"
-                  },
-                  {
-                    "field": "appearance",
-                    "value": "plain"
-                  },
-                  {
-                    "field": "field_enabled",
-                    "operator": "ne",
-                    "value": true
-                  },
-                  {
-                    "field": "tag",
-                    "value": "rich_text"
-                  }
-                ]
-              },
-              "default": "rich_text",
-              "description": "Interpret rich-text content as HTML with shortcodes, sanitized HTML without shortcodes, or literal text. Plain text escapes resolved bindings and supports a row link.",
-              "dynamicCapability": {
-                "directVx": true,
-                "nestedDynamicLeaves": false,
-                "source": "primitive-default"
-              },
-              "enum": [
-                "rich_text",
-                "html",
-                "plain"
-              ],
-              "enumLabels": {
-                "html": "HTML without shortcodes",
-                "plain": "Plain text",
-                "rich_text": "HTML and shortcodes"
-              },
-              "primitive": "string"
-            },
             "style": {
               "control": {
                 "kind": "select",
@@ -16770,7 +16868,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -16811,7 +16909,7 @@
                 }
               },
               "default": "",
-              "description": "Optional submit button label override. Leave empty for the mode default.",
+              "description": "Optional password or registration button label override. Leave empty for the mode default.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -17073,7 +17171,7 @@
                 ]
               },
               "default": "h3",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -17361,6 +17459,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -17410,6 +17510,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -17488,7 +17590,7 @@
                 }
               },
               "default": "",
-              "description": "Primary authored content for text, accordion, and custom-code rows. Text rows use the rich-text editor when Tag is Rich text. Comparison headings can combine ordered URL selections, for example: Compare: @post_from(request.1,title) and @post_from(request.2,title).",
+              "description": "Primary authored content for text, accordion, and custom-code rows. Rich text supports HTML and WordPress shortcodes. Comparison headings can combine ordered URL selections, for example: Compare: @post_from(request.1,title) and @post_from(request.2,title).",
               "dynamic": true,
               "dynamicCapability": {
                 "directVx": true,
@@ -17552,10 +17654,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -18477,10 +18581,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -19330,7 +19436,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -20569,7 +20675,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -20645,7 +20751,7 @@
                 ]
               },
               "default": "span",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -20824,6 +20930,8 @@
                 "go_back",
                 "select_addition",
                 "back_to_top",
+                "go_to_next",
+                "go_to_previous",
                 "action_login",
                 "action_register",
                 "action_logout",
@@ -20873,6 +20981,8 @@
                 "edit_post": "Edit post",
                 "get_directions": "Get directions",
                 "go_back": "Go back",
+                "go_to_next": "Go to next",
+                "go_to_previous": "Go to previous",
                 "open_flyout": "Open flyout",
                 "open_menu": "Open menu",
                 "open_modal": "Open modal",
@@ -20968,10 +21078,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -21027,7 +21139,7 @@
               "enumLabels": {
                 "button": "Button",
                 "pill": "Pill",
-                "plain": "Plain"
+                "plain": "Default"
               },
               "primitive": "string"
             },
@@ -21157,7 +21269,7 @@
                 ]
               },
               "default": "",
-              "description": "Visual typography for plain Text content rows, independent of the semantic tag.",
+              "description": "Visual typography for the default Text appearance, independent of the semantic tag.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -21229,7 +21341,7 @@
                 ]
               },
               "default": "span",
-              "description": "Semantic tag for plain Text content rows, or rich-text mode.",
+              "description": "Semantic tag for the default Text appearance, or rich-text mode.",
               "dynamicCapability": {
                 "directVx": true,
                 "nestedDynamicLeaves": false,
@@ -21339,10 +21451,12 @@
                 "secondary_light",
                 "secondary_white",
                 "positive",
-                "negative"
+                "negative",
+                "gold"
               ],
               "enumLabels": {
                 "dynamic": "Dynamic",
+                "gold": "Gold",
                 "negative": "Negative",
                 "positive": "Positive",
                 "primary": "Primary",
@@ -21428,7 +21542,7 @@
             "section": "settings"
           },
           "default": true,
-          "description": "When every item directly inside this wrapper is a loop, fit one to three columns to the wrapper's own width. Manual Columns settings are ignored while enabled and preserved for when you turn this off. Has no effect on wrappers that also hold other items.",
+          "description": "When this wrapper loops, fit one to three columns to its width. Turn this off to use your saved Columns settings.",
           "dynamicCapability": {
             "directVx": true,
             "nestedDynamicLeaves": false,
@@ -21869,7 +21983,7 @@
             "section": "settings"
           },
           "default": "1fr",
-          "description": "Columns for each screen size. Columns control layout only and do not change pagination result count. Ignored while Automatic columns is on and every item directly inside this wrapper is a loop. Turn Automatic columns off to use these saved settings.",
+          "description": "Columns for each screen size. These settings are preserved while Automatic columns is active and do not change pagination result count.",
           "dynamicCapability": {
             "directVx": false,
             "nestedDynamicLeaves": true,
@@ -22319,6 +22433,8 @@
             "go_back",
             "select_addition",
             "back_to_top",
+            "go_to_next",
+            "go_to_previous",
             "action_login",
             "action_register",
             "action_logout",
@@ -22368,6 +22484,8 @@
             "edit_post": "Edit post",
             "get_directions": "Get directions",
             "go_back": "Go back",
+            "go_to_next": "Go to next",
+            "go_to_previous": "Go to previous",
             "open_flyout": "Open flyout",
             "open_menu": "Open menu",
             "open_modal": "Open modal",
@@ -22566,6 +22684,83 @@
             ]
           },
           "translatable": true
+        },
+        "guest_limit": {
+          "control": {
+            "kind": "number",
+            "label": "Card limit",
+            "max": 100,
+            "min": 0,
+            "section": "feed",
+            "step": 1
+          },
+          "default": 0,
+          "description": "Maximum number of cards for signed-out visitors. Leave blank or set to 0 for no limit.",
+          "dynamicCapability": {
+            "directVx": true,
+            "nestedDynamicLeaves": false,
+            "source": "primitive-default"
+          },
+          "primitive": "number",
+          "showWhen": {
+            "conditions": [
+              {
+                "path": [
+                  "mode"
+                ],
+                "value": [
+                  "",
+                  "pagination",
+                  "carousel",
+                  "masonry"
+                ]
+              }
+            ]
+          }
+        },
+        "guest_template": {
+          "control": {
+            "after": "guest_limit",
+            "combobox": true,
+            "kind": "select",
+            "label": "Overflow template",
+            "openTemplate": true,
+            "options": "elementorTemplates",
+            "section": "feed"
+          },
+          "default": "",
+          "description": "Shown after the last visible card only when more results exist. Use {total} for the result count. Leave empty to show only the cards.",
+          "dynamicCapability": {
+            "directVx": true,
+            "nestedDynamicLeaves": false,
+            "source": "primitive-default"
+          },
+          "primitive": "string",
+          "showWhen": {
+            "conditions": [
+              {
+                "path": [
+                  "mode"
+                ],
+                "value": [
+                  "",
+                  "pagination",
+                  "carousel",
+                  "masonry"
+                ]
+              },
+              {
+                "operator": "ne",
+                "path": [
+                  "guest_limit"
+                ],
+                "value": [
+                  0,
+                  ""
+                ]
+              }
+            ]
+          }
         },
         "mode": {
           "control": {
@@ -23002,6 +23197,11 @@
           "description": "Choose layout, behavior, and background.",
           "id": "settings",
           "label": "Settings"
+        },
+        {
+          "description": "Limit how many results signed-out visitors can see in this feed.",
+          "id": "feed",
+          "label": "Feed"
         },
         {
           "description": "Shown once when this wrapper's loop has no items.",

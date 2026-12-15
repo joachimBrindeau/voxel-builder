@@ -4,9 +4,10 @@ Use for provider playback and consent, responsive sources, painted image fit, na
 
 ## External-media console and consent attribution
 
-1. Reproduce with `wpdev qa:console <site> --paths=<path> --json`. Save the exit status
-   and read the per-URL report even on nonzero exit; HTTP 200 does not clear a failed
-   crawl gate. When event ordering is missing, instrument the actual
+1. Reproduce with `wpdev qa:console <site> --paths=<path> --json`. Keep stdout
+   inside a subprocess, redact signed query strings from finding URLs and messages
+   before printing or persisting, and preserve the original exit status. Read the
+   per-URL report even on nonzero exit; HTTP 200 does not clear a failed crawl gate. When event ordering is missing, instrument the actual
    `crawlConsoleErrors` implementation in scratch,
    retaining the original audit verdict. Record elapsed time, frame origin, resource
    type, navigation/settlement phase and close-start; repeat with a longer settlement

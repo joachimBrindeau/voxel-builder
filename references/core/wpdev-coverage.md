@@ -71,6 +71,7 @@ Completeness is checked by `scripts/lint.sh` → wpdev coverage drift against th
 | `elementor:clean-test-pages` | `out-of-scope` | n/a | Deletes orphaned `elementor-widget-test` pages (`ewt-*` slugs). Test-fixture hygiene, not Voxel build/audit/reference work. |
 | `elementor:controls:check` | `defer` | n/a | Per-control schema validation. Niche debugging tool; revisit when an audit recipe needs it. |
 | `elementor:create` | `out-of-scope` | n/a | Creates blank Elementor template — handled by `voxel:create` (CPT lifecycle) or directly by the user when scaffolding a single template outside CPT context. |
+| `elementor:defaults` | `surfaced` | [Saved-setting inventory](saved-setting-inventory.md#explicit-schema-default-matches) | Read-only audit of explicit EF schema-default literals, not a removal verdict. |
 | `elementor:diagnose` | `defer` | n/a | Runs Elementor Framework diagnostics for a site or one post. Useful for environment/runtime triage, but not yet owned by a specific Voxel workflow; surface it when a recurring diagnosis route defines its evidence and handoff contract. |
 | `elementor:docs:gen` | `out-of-scope` | n/a | Regenerates EF widget docs. Documentation tooling, not build/audit. |
 | `elementor:dx` | `defer` | n/a | EF DX cleanup suite (comment pruning, LLM context-map, OCD quality gate). Build-time developer hygiene on the EF plugin source, not a Voxel build/audit/reference recipe step; revisit if a quality-gate recipe needs it. |

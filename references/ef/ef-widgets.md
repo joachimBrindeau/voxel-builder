@@ -173,17 +173,19 @@ PHP class `EF\Widgets\Card`. 8 props.
 | `own_height` | `boolean` (responsive, nested vx leaves) | `false` | settings | Size the card to its own content instead of filling the available row height |
 | `sticky` | `boolean` (responsive, nested vx leaves) | `false` | settings | Keep this element fixed to the top of the viewport while its scroll context remains active |
 | `tag` | enum: `div` \| `section` \| `article` \| `aside` \| `li` \| `header` (direct vx) | `div` | settings | Choose what kind of container this is |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | settings | Choose the colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | settings | Choose the colors |
 
 ### `ef-form` — generated prop table
 
-PHP class `EF\Widgets\Form`. 11 props.
+PHP class `EF\Widgets\Form`. 13 props.
 
 | Prop | Type / enum | Default | Section | Brief |
 |---|---|---|---|---|
 | `fields` | repeater `ef-field-rows` (nested vx leaves) | `[]` | fields | Add and order fields |
 | `honeypot` | `boolean` (direct vx) | `true` | submit | Add hidden spam protection |
 | `label` | `string` (dynamic disabled) | `Send` | submit | Button text |
+| `notification_message` | `richtext` (direct vx) | — | notification | Leave empty to use the existing answer summary |
+| `notification_subject` | `string` (direct vx) | — | notification | Leave empty to use the generated subject |
 | `recipients` | repeater `ef-recipient-rows` (nested vx leaves) | `[]` | recipients | Custom addresses, WordPress users, or submitted Email fields receiving this form submission |
 | `redirect_destination` | `source` (nested vx leaves) | — | submit | Destination used after a successful Redirect submission |
 | `results` | repeater `ef-result-rows` (nested vx leaves) | `[]` | results | Authored results used only when Submit action is Results |
@@ -191,41 +193,42 @@ PHP class `EF\Widgets\Form`. 11 props.
 | `submit_action` | enum: `message` \| `results` \| `redirect` (dynamic disabled) | `message` | submit | Choose what happens after a successful final submit |
 | `success_message` | `string` (direct vx) | `Thank you! Your message has been sent.` | submit | Message shown after sending |
 | `tie_policy` | enum: `all` \| `first` (direct vx) | `all` | results-advanced | How to present results with the same highest score |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | submit | Button or pill colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | submit | Button or pill colors |
 
 ### `ef-navbar` — generated prop table
 
-PHP class `EF\Widgets\Navbar`. 19 props.
+PHP class `EF\Widgets\Navbar`. 20 props.
 
 | Prop | Type / enum | Default | Section | Brief |
 |---|---|---|---|---|
 | `banner_action_payload` | `action_payload` (nested vx leaves) | — | banner | Fields for the selected action type |
-| `banner_action_type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | banner | Choose what opens on click |
-| `banner_background` | enum: `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `primary` | banner | Announcement bar colors |
+| `banner_action_type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `go_to_next` \| `go_to_previous` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | banner | Choose what opens on click |
+| `banner_background` | enum: `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `primary` | banner | Announcement bar colors |
 | `banner_compact_mobile` | `boolean` (direct vx) | `false` | banner | Use a denser announcement layout on small screens |
 | `banner_disabled` | `boolean` (direct vx) | `false` | banner | Disable this action without removing its configuration |
 | `banner_dismiss_label` | `string` (direct vx) | `Dismiss announcement` | banner | Accessible name for the banner dismiss button |
-| `banner_dismissible` | `boolean` (direct vx) | `false` | banner | Let visitors dismiss the announcement for the current page view |
+| `banner_dismissible` | `boolean` (direct vx) | `false` | banner | Let visitors dismiss the announcement until its message or label changes |
 | `banner_label` | `string` (direct vx) | `''` | banner | Button text |
 | `banner_message` | `string` (direct vx) | `''` | banner | Announcement text |
 | `banner_require_login` | `boolean` (direct vx) | `false` | banner | Require authentication before this action can resolve or execute |
 | `banner_tooltip` | `string` (direct vx) | `''` | banner | Short hover text shown on the button |
 | `banner_tooltip_disabled` | `string` (direct vx) | `''` | banner | Tooltip shown when this action is disabled |
+| `banner_variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | banner | Button or pill colors |
 | `breadcrumb` | `boolean` (responsive, nested vx leaves) | `true` | settings | Show the breadcrumb region at this screen size |
 | `content_blocks` | repeater `ef-content-block-rows` (nested vx leaves) | `[]` | content | Add and order card content |
 | `mega_columns` | `number` (direct vx) | `2` | settings | Number of columns in the level-three megamenu grid |
 | `nav_items` | repeater `ef-mega-rows` (nested vx leaves) | `[]` | nav_items | Add and order menu links |
 | `reading_progress` | `boolean` (responsive, nested vx leaves) | `false` | settings | Show article reading progress at this screen size |
 | `sticky` | `boolean` (responsive, nested vx leaves) | `false` | settings | Keep this element fixed to the top of the viewport while its scroll context remains active |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | settings | Choose the colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | settings | Choose the colors |
 
 ### `ef-wrapper` — generated prop table
 
-PHP class `EF\Elements\Wrapper`. 35 props.
+PHP class `EF\Elements\Wrapper`. 37 props.
 
 | Prop | Type / enum | Default | Section | Brief |
 |---|---|---|---|---|
-| `auto_cols` | `boolean` (direct vx) | `true` | settings | When every item directly inside this wrapper is a loop, fit one to three columns to the wrapper's own width |
+| `auto_cols` | `boolean` (direct vx) | `true` | settings | When this wrapper loops, fit one to three columns to its width |
 | `bg_media_color` | `string` (direct vx) | `transparent` | settings | Background color token painted on the host surface |
 | `bg_media_contain_enabled` | `boolean` (direct vx) | `false` | settings | Fit the whole image inside its frame instead of cropping it |
 | `bg_media_icon` | `string` (direct vx) | `''` | settings | Choose an icon |
@@ -245,12 +248,14 @@ PHP class `EF\Elements\Wrapper`. 35 props.
 | `empty_subtitle` | `string` (direct vx) | `There is currently no item in this list.` | empty_state | Supporting message shown below the empty-state title |
 | `empty_title` | `string` (direct vx) | `This list is empty` | empty_state | Primary message shown when the loop has no items |
 | `floating_action_payload` | `action_payload` (nested vx leaves) | — | settings | Fields for the selected action type |
-| `floating_action_type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | settings | Choose what opens on click |
+| `floating_action_type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `go_to_next` \| `go_to_previous` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | settings | Choose what opens on click |
 | `floating_disabled` | `boolean` (direct vx) | `false` | settings | Disable this action without removing its configuration |
 | `floating_kind` | enum: `panel` \| `action` (direct vx) | `panel` | settings | Choose what the floating pill does when clicked |
 | `floating_position` | enum: `bottom-end` \| `bottom-start` (direct vx) | `bottom-end` | settings | Screen corner the floating panel is pinned to |
 | `floating_require_login` | `boolean` (direct vx) | `false` | settings | Require authentication before this action can resolve or execute |
 | `floating_tooltip_disabled` | `string` (direct vx) | `''` | settings | Tooltip shown when this action is disabled |
+| `guest_limit` | `number` (direct vx) | `0` | feed | Maximum number of cards for signed-out visitors |
+| `guest_template` | `string` (direct vx) | `''` | feed | Shown after the last visible card only when more results exist |
 | `mode` | enum: `''` \| `modal` \| `template` \| `tabs` \| `carousel` \| `pagination` \| `masonry` \| `gallery` \| `fullscreen` \| `floating` (direct vx) | `''` | settings | Choose how this wrapper works |
 | `padding` | `boolean` (responsive, nested vx leaves) | `false` | settings | Enable contextual padding at each screen size |
 | `page_size` | `number` (direct vx) | `12` | settings | Number of items on each pagination page |

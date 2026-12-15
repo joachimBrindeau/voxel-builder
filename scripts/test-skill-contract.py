@@ -138,6 +138,67 @@ for path, markers in [
         if marker not in text:
             errors.append(f"{path.name}: missing article contract: {marker}")
 
+# Glossary drafts use the content workflow, not blog execution. Check handoffs
+# in their owning phases so a list of skill names cannot satisfy the contract.
+generation = (ROOT / "workflows/content-generation.md").read_text(encoding="utf-8")
+phases = dict(re.findall(r"^## Phase (\d+) - (.*?)(?=^## Phase |\Z)", generation, re.M | re.S))
+reviewer = (ROOT / "references/subagents/voxel-content-author.md").read_text(encoding="utf-8")
+for section, markers in [
+    (content, ["glossary entries", "`workflows/content-generation.md`"]),
+    (workflow_index_content, ["content-generation.md#glossary-entries"]),
+    (generation, ["## Delivery mode", "`.test`", "`publish`", "draft-only", "production", "## Glossary entries", "BLOCKED"]),
+    (phases.get("4", ""), ["`publish`", "status", "canonical URL"]),
+    (phases.get("1", ""), ["`seo-dataforseo`", "`seo-cluster`", "`seo-content-brief`"]),
+    (phases.get("2", ""), ["voxel-content-author.md", "`creative/humanizer`", "#mandatory-n8n-humanizer"]),
+    (phases.get("4", ""), ["#mandatory-n8n-humanizer", "#content-writes"]),
+    (phases.get("3", ""), ["`seo-content`", "independent verdict", "SHA-256", "Candidate-only", "Do not enter apply"]),
+    (reviewer, ["content-generation.md#glossary-entries", "`seo-content`", "SHA-256", "`blocked`"]),
+    (phases.get("5", ""), ["`seo-page`", "`seo-schema`", "noindex"]),
+]:
+    for marker in markers:
+        _, found, section = section.partition(marker)
+        if not found:
+            errors.append(f"missing or misplaced glossary handoff: {marker}")
+            break
+
+# This applies even to routes that never enter content-generation.md.
+for path in (SKILL, ROOT / "references/core/rules.md", article):
+    if "claude-seo-authoring.md#mandatory-n8n-humanizer" not in path.read_text(encoding="utf-8"):
+        errors.append(f"{path.name}: missing shared n8n Humanizer gate")
+
+# Complete articles and glossary entries share one icon + image contract. Check
+# its single owner, both incoming routes and its place before publication.
+def section(text: str, heading: str) -> str:
+    return text.partition(heading)[2].split("\n## ", 1)[0]
+
+media_link = "editorial-image-run-gates.md#editorial-media-contract"
+media = section((ROOT / "references/voxel/editorial-image-run-gates.md").read_text(encoding="utf-8"), "## Editorial media contract")
+for marker in ["../../workflows/image-generation.md", "`seo-image-gen`", "`seo-images`", "`elementor-framework-icon-system`", "approved references",
+               "#assign-icons-to-voxel-records", "#mandatory-n8n-humanizer", "independent review", "descriptive alt",
+               "myproof-illustration-guidelines.md", "#002234", "draft-only", "budget", "listing", "menu", "desktop", "mobile"]:
+    if marker not in media:
+        errors.append(f"shared media contract missing: {marker}")
+if "Claude Blog" in media:
+    errors.append("shared media contract must not copy article-only blog gates")
+article_text = article.read_text(encoding="utf-8")
+if media_link not in article_text or "#002234" in article_text:
+    errors.append("article delivery must link the shared media contract instead of copying it")
+defined_terms = (ROOT / "references/voxel/seo-defined-terms.md").read_text(encoding="utf-8")
+for text, markers in [
+    (section(generation, "## Glossary entries"), [media_link]),
+    (phases.get("4", ""), [media_link, "`publish`"]),
+    (phases.get("5", ""), [media_link]),
+    (section(defined_terms, "## Per-term completion checklist"), [media_link]),
+]:
+    for marker in markers:
+        _, found, text = text.partition(marker)
+        if not found:
+            errors.append(f"missing or misplaced glossary media gate: {marker}")
+            break
+
+if "Default to **candidate-only**" in generation:
+    errors.append("local content generation must not default to candidate-only")
+
 if len(content) > 100_000:
     errors.append("SKILL.md exceeds 100,000 characters")
 

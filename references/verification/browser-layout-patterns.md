@@ -11,6 +11,13 @@ For long editorial prose, measure painted line lengths rather than assuming `--e
 1. Resolve the actual section, introduction and repeated-card owners from the public DOM.
    Capture original text, heading order, link pairs, grid tracks and card count before
    changing settings; a static screenshot cannot establish whether sticky behavior works.
+   Scope repeated items to `.ef-card[data-id="<loop-node>"]` within the section: a
+   `display: contents` feed wrapper can share the same ID and report zero height.
+   After fonts settle, group card rectangles by their rendered top (allow subpixel
+   rounding). Require equal bottoms within each multi-card row and at least one
+   actual paired row at a wide viewport. Check every breakpoint’s Own height state
+   independently. A one-column view tests stacking, not equal heights; different
+   rows need not match. Compare paragraph starts separately from card stretching.
 2. At the desktop breakpoint, measure the sticky inset, introduction height, section
    content bounds and header clearance after fonts and layout settle. Require positive
    available sticky travel. Scroll to two distinct positions inside that interval and
@@ -25,7 +32,10 @@ For long editorial prose, measure painted line lengths rather than assuming `--e
    nonempty glyph, font and painted screenshot. Compare topic title/description pairs with
    record data and preserve native repeaters. Exercise a second consumer and unmatched
    icon-selection cases: a valid dynamic expression can still assign the same misleading
-   fallback to every unrelated topic.
+   fallback to every unrelated topic. For a shared split intro, require exactly one
+   expected paragraph on each eligible consumer. Check the icon in the **intro’s**
+   `.ef-card-edge-shell`: for a font icon verify `::before` content, positive bounds
+   across the top edge and visible paint, not merely an SVG count.
 5. Compare original text by excluding only the exact newly inserted DOM rows, preserving
    the unmodified raw capture. Do not remove every line matching a pill label: the same
    text may legitimately occur elsewhere. Keep stored validation, browser behavior and

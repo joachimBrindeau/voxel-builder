@@ -97,6 +97,13 @@ HTML alone does not prove formatting survived the binding.
 
 ## FAQ-only apply preservation
 
+Before authoring static accordion rows on a page, search the site's
+`elementor_library` for a shared FAQ section bound to `@post(faq)`, and reuse it
+through a `mode=template` wrapper. Provision the `faq` repeater on that CPT from
+`voxel-addon/modules/Templates/field-schemas.json` (`voxel:field-schema --cpts=<cpt>`)
+and write the rows with `voxel:apply-content`. Then add a render-condition OR group
+(`group-N`) for the new post type rather than widening the existing group.
+
 `voxel:apply-content` also requires a top-level `post_excerpt`. Populate it from
 that batch's fresh native read, never from the original authoring packet: a
 concurrent excerpt edit can otherwise be replaced even though `fields` contains
