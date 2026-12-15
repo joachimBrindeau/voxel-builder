@@ -31,7 +31,11 @@ Follow [delivery mode](../../workflows/content-generation.md#delivery-mode) for 
 4. Use `seo-content-brief` per URL: unique primary intent, variants, slug,
    pillar or satellite, outline, evidence, examples, unanswered questions,
    CTA and internal anchors in both directions. Check inbound links, orphans
-   and competing targets. For MyProof use 2,500+ words per pillar and 1,500+
+   and competing targets. Put a link to every already published post that
+   overlaps the new intent (usually the site's existing pillar) into the brief
+   itself, near the top of the body: drafts written without it each come back
+   from independent review as a cannibalisation repair and cost a Humanizer
+   round per article. For MyProof use 2,500+ words per pillar and 1,500+
    per satellite without padding. Never substitute editorial intuition for data.
 
 ## Author and review
@@ -39,6 +43,10 @@ Follow [delivery mode](../../workflows/content-generation.md#delivery-mode) for 
 - Use a swarm for independent packets. Select and verify the requested model
   (MyProof: `gpt-6.3-astra`) from returned metadata. Record scope IDs, source
   hashes, author, independent reviewer and verdict. Reject gaps and duplicates.
+  Legal citations need paragraph-level checks against the cached consolidated
+  text (article *and* paragraph number, which authority grants a status and
+  where it is published, e.g. eIDAS qualified status on the trusted lists):
+  drafts confidently mis-number paragraphs and the Humanizer never catches it.
 - Apply `seo-content`, [SEO writing](claude-seo-authoring.md) and Claude Blog.
   Answer directly, ground claims in inspected primary sources, distinguish
   evidence from guarantees and retain useful examples, tables, links and
@@ -46,6 +54,14 @@ Follow [delivery mode](../../workflows/content-generation.md#delivery-mode) for 
 - Run the [mandatory n8n Humanizer](claude-seo-authoring.md#mandatory-n8n-humanizer)
   on every authored field before independent review, including titles, metadata,
   takeaways, HTML, FAQ and image text. Recheck receipts before delivery.
+- Brief each independent reviewer with the packet hash, receipt, draft, brief and
+  cached sources, and require: a packet-versus-draft diff judging every Humanizer
+  change for meaning drift (validated rows can strengthen a hedged claim); a
+  fact-check against the cached primary sources and their usage rules; the SEO field
+  limits; and cannibalisation against every published post. A new article that
+  overlaps an existing published post must link to it (one sentence near the top):
+  the reviewer returns exact old/new strings, applied as a Humanizer edit row.
+  Run reviews for independent articles in parallel.
 
 ## Native delivery checklist per ID
 
@@ -64,12 +80,34 @@ record delta. Compare all remaining bytes. Do not imply schema authorization.
 
 ## Release evidence
 
-On a verified local `.test` site, publish each article as soon as its own text,
-image, alt and icon pass; never hold an accepted article for its siblings or ask
-again. Unwrap links to siblings that do not answer 200 yet (keep the anchor text),
-record them, and restore them when each target publishes. Create through native
-`POST /wp/v2/posts` with `status: publish`, `featured_media` and `voxel_fields`
-(h1, icon, faq, takeaways, sources) in one request, then read back every field.
+Publishing recipe (the timing rule lives in SKILL.md → Natural editorial writing):
+
+1. Import the approved WebP with `wp media import <absolute path> --title --alt --porcelain`
+   from a task-owned staging directory under the site's uploads; a path relative to the
+   site root is resolved elsewhere and fails as "File doesn't exist". Read back hash,
+   title and alt on the attachment.
+2. Unwrap links to siblings that do not answer 200 yet (keep the anchor text), record
+   them, and restore them when each target publishes: a live page never links to a 404.
+   Restore through `voxel:apply-content` on `post_content`, `faq` and `takeaways` together:
+   `--prepare` for the strict hash, diff that only `<a>` wrappers change, then
+   `--yes --rollback=<file>` (`--yes` alone is refused). Fold the applied bytes back into
+   the publish payload so the next relink starts from the live text.
+3. Create in one native `POST /wp/v2/posts` with `status: publish`, `featured_media`
+   and `voxel_fields` (h1, icon, faq, takeaways, sources). A `rest_invalid_voxel_fields`
+   `unsupported_target` means the voxel-addon field-mutation registry lacks an adapter
+   for that field type: fix the registry test-first instead of writing meta directly.
+4. Read back every field against the packet, then verify in the browser. On MyProof the
+   Single's title card covers most of the mobile hero, so judge hero crops on desktop.
+   The record icon paints on preview cards (blog listing, related cards), not on the
+   Single itself: verify it there.
+5. Keep one coordinator state per batch: a `published.json` slug → ID map, the
+   `pending-links.json` unwrap log and the per-article payload files. After every
+   publication, rerun the relink step for all published records and read every one back
+   (not just the new one): a relink rewrites earlier records.
+
+Media text for a new image is its own Humanizer plan (title + alt bound to the WebP
+hash); queue it as soon as the image passes pixel QA so it is ready when the text review
+lands, instead of after it.
 
 Run Claude Blog strict preflight for each final package: Capability Discovery,
 Format Completeness, Visual Verification, Content Review, Asset + Link Integrity.
