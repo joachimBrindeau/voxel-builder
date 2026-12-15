@@ -145,6 +145,14 @@
   - `input_mode=stars` and `input_mode=numeric` produce identical stored data (integer -2..+2); only the UI differs.
   - Category `required=true` on submit; partial reviews are rejected at the controller.
 
+### Review architecture and verification
+
+Trace the installed Voxel version and shared theme root before using the pinned [native review snapshot](voxel-timeline-reviews.md). Follow native category config → request sanitization → publish/edit → timeline rows and moderation → approved aggregates → feed serialization, dynamic data and paint. Map each first-party seam (hook, template rewrite, buffer, companion table or direct DML) against that contract. Check payload shape, scale, denominator, ordering, cache refresh and plugin-disabled behavior; include malformed config/payload, missing DB or publisher, stale translation and vendor markup drift. Report native model, write/read flow, extension boundaries, preserved contracts, upgrade risks and owning tests. Historical source and test paths are evidence to recheck, not live proof.
+
+- [Category rating profiles](voxel-per-category-rating-profiles.md): stable category keys and `-2..2` scores, profile fallback, editor and frontend presentation. The native mean uses submitted categories, not a reserved overall category alone. Descriptive intensity is not a judgment that higher is better.
+- [Imported reviews](voxel-imported-reviews.md): native rows are canonical; companion state owns provider identity and translation, not a second aggregate. Preserve provenance and scope, and do not invent category values for imported overall ratings. Native-row DML requires transactional identity/write ownership and explicit post-commit stats refresh; it does not fire native events by itself.
+- [Review verification matrix](voxel-review-verification.md): source contracts, isolated persistence, JavaScript and browser proof. Use source-contract and browser coverage as upgrade gates for version-coupled Vue rewrites and output buffers. Map each claim to an executed owning test or label it static-only.
+
 ---
 ## Comments & Replies (threaded)
 
