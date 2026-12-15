@@ -23,11 +23,27 @@ rg -i "calendar|event|schedule|booking" ../skills/voxel-builder/references/icons
 ```
 
 4. Prefer literal Material names over cute metaphors. For example, use `calendar_month` for booking, `location_on` for address, `verified` for trust, `open_in_new` for external links.
-5. Emit the EF icon string: `ms:ms ms-<name>`.
+5. Encode the verified glyph for its owner. For an EF string cell retain `{"$$type":"string","value":"ms:ms ms-list_alt"}`; for a classic icon picker update **both** halves of `{"library":"ms","value":"ms ms-list_alt"}` together. Keep the existing representation for dynamic tags, SVG attachments and remote images.
+
+## Replace legacy icons across owners
+
+1. Apply the active-site gate in `SKILL.md`. Capture full `./wpdev elementor:lint <site> --json` output before repair. Check `./wpdev elementor:lint --help` for supported categories; when available, use `./wpdev elementor:lint <site> --only=legacy-icon,invalid-icon,duplicate-row-id,stale-action-payload,node-shape --json` to isolate the target findings. Run `./wpdev lint <site>` for the native Voxel owners too. Keep exit status, scan count and probe errors with the results; missing categories or failed probes do not count as zero.
+2. Inventory current documents and templates using [site usage](#verify-site-usage). Reconcile scanned IDs with eligible nonempty documents, including private and draft owners within scope. Exclude trash, revisions, historical snapshots and generated copies. Count one replacement per icon control, not per `value` and `library` leaf. Restrict changes to actual icon slots; editor preset metadata, prose and arbitrary class strings are not icon assignments.
+3. Resolve each static replacement from the action, label or taxonomy meaning and [installed catalog](#pick-the-pack-per-taxonomy). For dynamic bindings, trace the native source instead of hardcoding the preview glyph. Back up each affected site and freeze owner, path, exact before/after values and rollback before writes. An icon-only request does not authorize action cleanup; for a combined brief use [action payload and identity checks](../../ef/actions.md#stored-action-repair).
+4. Use the matching writer below. Recheck each preimage and site identity before applying. Stop on drift; never replay a stale whole document or registry.
+
+| Owner | Guarded operation |
+|---|---|
+| Elementor page or template | Use [document mutation](../../core/elementor-mutation-tools.md#choosing-the-mutation-tool). For mixed classic/EF repairs through `elementor:mutate`, use the canonical `wpdev_write_elementor_document($id, $document, $expected_raw, true)` where its fourth parameter is `preserve_markers`. Verify `_elementor_edit_mode` and `_ef_has_ef_widget` unchanged, including absence: icon repair must not change who renders the document. |
+| Voxel menu item | Confirm `nav_menu_item`, then `./wpdev wp <site> post meta get <id> _voxel_item_icon --format=json`. Use `post meta update <id> _voxel_item_icon '<qualified-icon>'` through the same wrapper and read it back. |
+| Registered taxonomy | Follow [term icons](#populate-taxonomy-term-icons). Report unregistered taxonomies separately; leave their historical metadata untouched. |
+| Voxel post-type registry | Inspect `settings.icon`, `quick_search.thumbnail.default_icon`, `map.markers.type_icon.default` and review-category icons under the actual CPT paths. Use `./wpdev voxel:settings <site> get <path> --json`, then `set <path> --value='"ms:ms ms-person"' --json` with the reviewed glyph. Check the dry run before adding `--yes`. Compare the complete decoded registry after each change, retaining array/object distinctions. |
+
+5. Pilot one representative owner, then serialize each site's writes. Verify every complete candidate, purge once per site if batching, and rerun both diagnostics. Compare unrelated findings by owner, path and category, not just totals. Reconcile replacements, skipped owners and outstanding failures separately. Verify real desktop and mobile consumers using `elementor-framework-icon-system`; a stored value, a lint pass and a painted glyph are different results.
 
 ## Verify site usage
 
-Use the DB scanner after any icon work:
+Use the document scanner before and after icon work:
 
 ```bash
 ./wpdev elementor:icons <site> --unique
@@ -48,11 +64,7 @@ set_path=$(printf '%s' "$key_path" | sed 's/^settings\.//; s/\[\([0-9][0-9]*\)\]
 ./wpdev elementor:set-value <site> --post <post_id> --node <node_id> --path "$set_path" --value 'ms:ms ms-<name>' --yes
 ```
 
-For batch edits, write a JSON map with dotted `path` values and run:
-
-```bash
-./wpdev elementor:set-value <site> --map /tmp/icon-fixes.json --yes
-```
+For scalar batches, use a private map of `post`, `node`, dotted `path` and `value` through `./wpdev elementor:set-value <site> --map <reviewed-map> --yes` only when the writer enforces the reviewed preimage. Use a locked document mutation for library/value pairs; separate scalar writes can leave a mismatched icon.
 
 Then verify:
 
@@ -63,37 +75,70 @@ Then verify:
 
 For non-scalar icon cells or broad structural edits, prefer a small mutator or `elementor:mutate` over forcing `set-value`.
 
-## Provision a Voxel icon field
+## Assign icons to Voxel records
 
-When the CPT itself needs an icon field for templates/cards to read, use the Voxel settings command instead of editing `voxel:post_types` directly:
+1. **Freeze the population.** Enumerate records through the discovered WordPress or
+   Voxel read owner. On hierarchical types, use the requested level's actual parent
+   anchor and discriminator where available; the CPT key alone also matches descendants.
+   For WordPress REST inventories, page through the scoped collection and reconcile
+   unique IDs to `X-WP-Total`. Keep ID, type, status, slug and canonical URL in the plan.
+2. **Check the field owner.** Compare WordPress type registration with Voxel's managed
+   registry (`voxel_status` → `managedByVoxel`), then read field keys and types with
+   `voxel_fields`. A native `page` can exist without a managed Voxel definition; a
+   field upsert does not enroll it. If enrollment is required, route the existing
+   type to [CPT repair](../../../workflows/cpt-repair.md) with separate approval and
+   baseline its URLs, supports, REST exposure and template resolution. For a managed
+   type missing the key, use [schema-only provisioning](../../core/command-surface.md#schema-only-field-provisioning);
+   a locked upsert alone does not enforce the reviewed absence of the key.
+   Before backfilling WordPress Pages or Articles, follow the
+   [native enrollment and index checks](../../voxel/cpt-lifecycle-operations.md#native-wordpress-enrollment).
+3. **Plan only missing values.** Distinguish the record field from post-type icons,
+   term icons and thumbnails. Preserve valid values, including an existing profile
+   `avatar_icon` where it is the intended source. Re-read native values after any
+   provisioning: an unexposed field is not evidence that stored data is absent.
+   [Pick glyphs](#pick-the-right-icon), match the candidate IDs to the frozen gaps,
+   and verify each glyph in the installed catalog and CSS. Confirm the native field's
+   accepted write shape; an EF icon-cell string or bare glyph name is not proof of it.
+   Keep record icons unique **within each CPT** by default. Reserve retained glyphs before assigning the rest. Reuse across types is allowed unless the user requests site-wide uniqueness. For an explicit deduplication pass keep the best semantic match for each existing glyph and reassign only the collisions. Under a missing-only brief, report existing collisions without overwriting them. Compare installed codepoints and actual glyph outlines as well as names, since aliases can paint identically; check the delivered CSS and font after invalidation. Resolve the actual font URL from the served stylesheet: a WOFF2 source can yield a .woff subset. Do not change unrelated CPTs or shared presentation templates on a record-only request.
+   Treat legacy media-ID conversion as a separate value migration (`ensure-field`
+   has `--migrate-image-ids`); do not bundle it into a schema-only change.
+4. **Apply only through the [curation write gate](../../../workflows/curation.md#write-path-gate).**
+   Read back every ID through the plugin-loaded native field owner (for example,
+   `get_field(<verified-key>)->get_value()`), and compare exact stored values and
+   unrelated fields against the baseline. `voxel:data` can omit custom fields if
+   its bootstrap skips their plugin; `elementor:icons` scans document cells, not
+   record values. Leave apply blocked if the discovered writer lacks the required guard.
+5. **Verify resolution separately from paint.** Resolve `@post(icon)` against the
+   explicit target post, not the template preview's ambient post. Check the native
+   picker and any requested public consumer separately. Export the active document
+   and inspect the row's media enablement, icon mode and current post or loop-item
+   context: a saved tag in disabled media cannot paint. Report absent or disabled
+   bindings separately; data-only scope is not permission to change templates.
+   When no public binding exists, use EF's authenticated `/ef/v1/render-batch`
+   for an **unsaved** native rendering check. Reuse an exported `ef-card` icon row
+   with media enabled (`icon` mode), actions off, and `media_icon` set to
+   `{"$$type":"vx","value":"@post(icon)"}`. For the site's Lean Bridge
+   `rest-api-write`, send `POST` with `params: {template_id, items}` and each item
+   with `widget_id` (not `id`), `widget_type: "ef-card"`, and typed `settings`.
+   Require a successful entry in `data.results[widget_id]` before checking HTML;
+   HTTP 200 can contain an item error.
 
-```bash
-./wpdev voxel:settings <site> ensure-field --type <cpt_key> --fieldKey icon --fieldType icon --label Icon --dry
-./wpdev voxel:settings <site> ensure-field --type <cpt_key> --fieldKey icon --fieldType icon --label Icon --yes
-```
+   Use each Elementor-editable page's own ID as `template_id`. For other records,
+   use a real editable document with a query-backed loop restricted to the frozen
+   subjects; a template's ambient preview can choose a different record of the same
+   type. Assert each subject's exact icon class; for repeated rows pair the class
+   with the rendered post ID and exclude empty-state markup. This proves tag
+   resolution and markup, not public paint. Compare affected public URLs and
+   rendered document IDs against the pre-write browser baseline when the brief
+   requires them to stay unchanged.
 
-If legacy icon values are numeric media IDs, migrate them to Voxel's SVG icon string form:
+## Bind icons per Voxel repeater row
 
-```bash
-./wpdev voxel:settings <site> ensure-field --type <cpt_key> --fieldKey icon --fieldType icon --migrate-image-ids --yes
-```
-
-### Verify record icon coverage
-
-Inventory record fields, post-type icons, and term icons separately. Preserve an existing
-profile `avatar_icon` rather than introducing a competing identity field. Refresh CPT
-config immediately before provisioning: concurrent site work can add fields or template
-assignments after the baseline. An empty `ensure-field` result does not create a missing
-CPT configuration.
-
-Check custom icon fields through a plugin-loaded native field read as well as `voxel:data`:
-the latter may omit custom field types when its bootstrap skips their plugin. Compare
-complete before/after records for preservation, then verify each icon through
-`get_field(<verified-key>)->get_value()` and its exact stored value. `elementor:icons`
-scans document cells, not record fields, and cannot establish corpus coverage. Confirm
-painted glyphs in the native field picker; test public consumers separately. A correct
-assignment with missing public markup remains a rendering follow-up, not permission to
-replace dynamic bindings or redesign templates.
+1. Resolve the real shared template, CPT, repeater and row-title binding. A nearby anchor may name a separate static panel. Freeze affected published record IDs, row titles/order/count, source preimages and rollback evidence.
+2. If Voxel Addon's native `icon` type is registered, add an optional child to the existing repeater. Verify row-scope export and native sanitization preserve existing rows. In the actual loop, use a typed `media_icon`: `{"$$type":"vx","value":"@post(repeater.child_icon)"}` with real keys. Pick [catalog values](#pick-the-right-icon) such as `ms:ms ms-shield_lock`, not SVG/HTML, arbitrary classes or text/select substitutes. Workers return catalog keys and exact row titles only; the parent checks membership and intended variation and owns writes.
+3. Follow [schema-only provisioning](../../core/command-surface.md#schema-only-field-provisioning), the [curation write gate](../../../workflows/curation.md#write-path-gate), and [guarded tree mutation](../../core/elementor-mutation-tools.md#choosing-the-mutation-tool). Preflight each authorized delta using exact preimages and rollback bundles; provision schema first, populate values second, then switch the shared template so it never renders a new empty binding mid-change. Read back each owner and purge. Use CLI (`voxel:field-schema`, `voxel:apply-content`, `elementor:apply-data`) only under the documented [MCP/CLI boundary](../../core/command-surface.md#wpdev-mcp-vs-cli).
+4. Verify row-specific glyphs, loaded font/pseudo-element, preserved copy/links, overflow and errors on desktop/mobile, plus the real authenticated picker. In Gutenberg, open “Boîtes méta”; if the form is in an iframe, inspect it in the existing authenticated session without printing its nonce. Expand repeater rows one at a time.
+5. For a read-only optional-icon audit, inventory native records first. If none are blank, copy the real nodes and bindings to a disposable instance; compare omitted and explicitly cleared inputs with populated peers on desktop/mobile. Record sanitization and readback separately: Voxel may prune both to an absent key, so a stored empty string is a separate scratch-only legacy control. Blank rows must have no media markup, generated fallback or extra heading inset; headings/descriptions stay unchanged, and decorative populated glyphs stay out of the accessibility tree. Never clear a live field to fabricate a control.
 
 ## Diagnose misleading dynamic-tag labels
 
@@ -123,10 +168,7 @@ For correct field values but absent public navigation icons, follow
 Term icons are a **different source owner** from Elementor icon cells: they live in the
 `voxel_icon` **term meta**, read by `\Voxel\Term::get_icon()`
 (`themes/vendor/voxel/app/term.php`) and rendered through `\Voxel\get_icon_markup()`.
-`elementor:icons` / `elementor:set-value` only scan and write `_elementor_data`, so they
-neither find nor fix a missing term icon. No `wpdev` verb owns term meta yet; the
-sanctioned path is native WP-CLI `term meta` through the `wpdev wp` passthrough with a
-read-back gate. Do not reach for `wp eval`, `eval-file` or direct SQL for this.
+Use native WP-CLI `term meta` through `./wpdev wp` with a read-back gate. Keep the taxonomy owner loaded during registration checks and term reads; skipping the theme can hide a Voxel taxonomy. A WordPress error or failed lookup is not an empty icon.
 
 Trace a rendered glyph back through the owning widget before choosing this route. A
 classic icon cell can contain `@post(<taxonomy-field>.icon)` rather than a static
@@ -135,35 +177,35 @@ library value. In the current Voxel field API, a taxonomy field's `get_value()` 
 accessors to identify the real term-meta owner. Preserve the dynamic Elementor binding
 instead of replacing it with a fixed icon that only matches one sample record.
 
-Scope the work to **registered** taxonomies first — an unregistered taxonomy renders
-nowhere, so icons on it are dead data:
+Confirm taxonomy registration before classifying term values. Preserve read failures separately from empty values; shell substitution inside `printf` can hide the reader's exit code.
 
 ```bash
-./wpdev wp <site> taxonomy list --fields=name,public,object_type
-./wpdev wp <site> term list <taxonomy> --fields=term_id,slug --format=json \
+set -eo pipefail
+./wpdev wp "$site" taxonomy list --fields=name,public,object_type
+./wpdev wp "$site" term list "$taxonomy" --fields=term_id,slug --format=json \
   | jq -r '.[].term_id' | while read -r tid; do
-      printf '%s\t%s\n' "$tid" "$(./wpdev wp <site> term meta get "$tid" voxel_icon 2>/dev/null)"
+      icon=$(./wpdev wp "$site" term meta get "$tid" voxel_icon --format=json) || exit 1
+      printf '%s\t%s\n' "$tid" "$icon"
     done
 ```
 
 ### Pick the pack per taxonomy
 
-EF installs six packs (`ef_icon_pack_specs()` in
-`plugins/custom/elementor-framework/includes/media/icons.php`). Match the pack to the
-term's real-world identity instead of forcing Material Symbols everywhere:
+Check `ef_icon_pack_specs()` for the installed registry. Match the pack to the term's real-world identity instead of forcing Material Symbols everywhere:
 
 | Pack | Prefix | Storage string | Use for |
 |---|---|---|---|
 | Material Symbols | `ms` | `ms:ms ms-<name>` | General concepts, the default |
-| Phosphor | `ph` | `ph:ph ph-<name>` | Brand/social logos (`ph-facebook-logo`, `ph-x-logo`, `ph-whatsapp-logo`) |
+| Simple Icons | `esi` | `esi:esi esi-<slug>` | Named brands and social networks; verify the exact slug |
+| Phosphor | `ph` | `ph:ph ph-<name>` | Alternate pictograms and logos, e.g. `ph:ph ph-trademark` |
 | EF Brands | `efb` | `efb:efb efb-<name>` | EF-owned brand glyphs Phosphor lacks (`trustpilot`, `reviews-io`) |
 | Flags | `eff` | `eff:eff eff-<cc>` | Country terms — `eff-jp`, `eff-cn` beat a generic globe |
 | Numbers | `efn` | `efn:efn efn-<n>` | Ordered/graded terms |
 | Initials | `efi` | `efi:efi efi-<A>` | Last-resort per-letter fallback |
 
 Availability per pack is the shipped JSON, not memory — validate every candidate against
-`assets/icons/{phosphor,brands,flags,numbers,initials}.json` and Material Symbols against
-`search.tsv` **before** writing.
+`plugins/custom/elementor-framework/assets/icons/{phosphor,simple-icons,brands,flags,numbers,initials}.json` and Material Symbols against
+`plugins/custom/elementor-framework/assets/icons/material-symbols/material-symbols.codepoints.json` **before** writing.
 
 ### Uniqueness and glyph gates
 
@@ -173,7 +215,7 @@ Repeating one icon across a taxonomy destroys the visual signal it exists for. G
    (`cut -f2 | sort | uniq -d` prints nothing).
 2. **Glyph exists** — a name in the pack JSON still needs a rule in the pack CSS. Grep
    `assets/icons/<pack>.css` for `.<class>` (Material Symbols/Phosphor use
-   `::before{content:"\eXXX"}`; `efb`/`eff` use SVG `mask-image`). A missing rule renders
+   `::before{content:"\eXXX"}`; `efb`/`eff`/`esi` use SVG `mask-image`). A missing rule renders
    an invisible box that no DB check catches.
 
 ### Apply with read-back, then verify rendering
@@ -183,7 +225,7 @@ term at a time and read it back:
 
 ```bash
 ./wpdev wp <site> term meta update <term_id> voxel_icon 'eff:eff eff-jp'
-[ "$(./wpdev wp <site> term meta get <term_id> voxel_icon)" = 'eff:eff eff-jp' ] || echo "READ-BACK FAILED <term_id>"
+[ "$(./wpdev wp <site> term meta get <term_id> voxel_icon)" = 'eff:eff eff-jp' ] || exit 1
 ```
 
 Prove the runtime surface, not just the column: load a page that renders the term

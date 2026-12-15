@@ -16,14 +16,22 @@ wpdev elementor:tree <site> <id> > /tmp/before-tree-<id>.txt
 For automation, distinguish the export transports before parsing. The CLI
 `wpdev elementor:export <site> <id>` prints a receipt containing the saved JSON path;
 read that file rather than treating stdout as JSON. The MCP `elementor_export`
-response contains metadata and a `data` node array; extract that array for tree
-processing or an import candidate. Assert an array before traversing it, and inspect
+response contains metadata and a `data` node array. For large documents, save each
+complete response directly to a private scratch file before parsing, for example
+`mcporter call wpdev.elementor_export site=<site> postId=<id> --output json` with
+stdout redirected to the file. Verify the returned `postId` and extract `data`;
+reject error envelopes or incomplete JSON before deriving any candidate. Use
+`get_page_structure` for ownership or staged-state inspection, not as the typed
+preimage: its plain settings can expand inherited defaults and project nested cells.
+Assert an array before traversing it, and inspect
 EF node `elType` as well as legacy `widgetType` so atomic widgets are not silently
 omitted from inventories. Treat corpus-wide `elementor:dump` output as discovery,
 not an import tree: it can be flattened and its `--json` stdout can contain a warning
 before the JSON payload. Prefer full structured owner exports for candidates. Save
 before, candidate, immediate-readback and final-readback exports to distinct paths;
 reusing an export filename destroys the preimage needed to explain later drift.
+
+If a custom embed is now only an empty HTML shell, look up the parent document's native WordPress revisions and export the relevant revision IDs read-only. Match the exact node ID and row `_rid` to recover the original player URL; corroborate against another revision or the native core body if available. Build the change from the current published tree, never from the historical tree, and do not restore or publish a revision just to recover the URL.
 
 Before constructing or adapting nodes, resolve each widget by name in the current
 `cli/src/generated/widget-schemas.json`. Read its `props`, `rows`, enum values, and
@@ -48,7 +56,15 @@ blueprint and dispatch input, reconcile the plan, and revalidate that leaf; pres
 passing siblings. Update the generator too when it remains a runnable source, so rerunning
 it cannot resurrect the rejected property.
 
+For a shared action cutover, inventory the registered document types and relevant statuses on each target environment, including shared templates: a page-only inventory or WordPress `post_type=any` can miss rendered owners. Match the old action type and exact destination or template reference, not its translated label. Freeze each document/node/row ID and reconcile the inventory with representative public consumers. Replace the typed discriminator and kind-specific payload together against the current row schema. Preserve row IDs, enabled state, labels, order, styles and shared destination templates unless separately in scope. Require a full typed-tree diff limited to the approved action cells before applying through the guarded document owner, then follow [browser action verification](../verification/browser-navigation.md#navigation-and-conversion-defect-triage).
+
 Then proceed through Phases 1-5. The captured before-state is the rollback target.
+
+Elementor MCP's plain composition compiler can silently drop EF compound `action_payload` cells even if dry-run succeeds without warnings: assert the persisted typed link and real anchor before publishing. When the draft's native editor is available, set only the missing destination with the EF action control and save the draft through the UI; wait for owner readback instead of assuming the immediate click persisted. Verify the destination, exact node order, and any normalizer-added row IDs/landmark ID before rerunning strict validation and signed-preview browser checks. Do not retry the whole composition append or patch post meta to compensate.
+
+For a standalone Card video, preserve the original `_rid` and exact provider URL in the native source envelope. Set `kind: media`, `media_type: video` and `media_video_url`; encode `media_position` as an `ef-responsive-string` with a typed desktop value such as `top-main` for a player above the body. Follow the [placement policy](../../SKILL.md#card-media-placement) and omit unrelated optional settings. In the public browser, handle consent, scroll the target iframe into view, and wait for its `src` to match the actual provider URL. Use Playwright `page.frameLocator()` scoped to that card to click the provider's Play control, then require the frame's `<video>` to be unpaused with advancing `currentTime`. A visible iframe, HTTP 200, or preload traffic alone does not establish playback.
+
+For tags printed in a heading, inspect `heading.textContent`, `heading.innerHTML` and the suspected child element: `<strong>` in the text, `&lt;strong&gt;` in the HTML and no `strong` child means literal copy, not bold formatting. Trace the nearest `[data-id]` and `[data-elementor-id]` to `get-page-structure` with `include_content=true`; match the row by `_rid` and determine whether its value is static or record-bound. For a static label, change only that value in the authorized template, preserving the heading level and adjacent dynamic rows. After publication, reload the reported URL without cache-busting. If the stored tree matches the candidate but the public heading is stale, check the response cache headers; for a confirmed production cache hit, run the authorized `./wpdev purge <site> --remote` and reopen the same URL rather than writing the template again. Check the exact heading text, unchanged adjacent content and generated table-of-contents label. Resolve the link’s fragment to the actual heading; to claim the link scrolls there, activate the visible link and verify the heading enters the viewport after scrolling settles. A matching `:target` proves identity, not scroll position.
 
 For an ordinary ampersand printed as literal `&amp;` in a native plain text row, compare stored text, DOM textContent and innerHTML before choosing the owner. When storage is preencoded and the literal renderer correctly emits `&amp;amp;`, correct only the authored cell to the ordinary `&`; retain its plain semantic tag and envelope. Do not convert the row to rich text or globally decode the renderer. Prove the one-cell inverse full-tree delta, then verify exact public text and desktop/mobile paint separately.
 
@@ -263,7 +279,7 @@ For row-scoped dynamic expressions and native hover/Tab checks, see [dynamic too
 
 ### Native comparison tables
 
-For ordered criteria, native header semantics and keyboard column reachability, see [native comparison tables](elementor-card-row-mutations.md#native-comparison-tables).
+For ordered criteria, native header semantics and keyboard column reachability, see [native comparison tables](elementor-card-surfaces.md#native-comparison-tables).
 
 ### Complete filter configuration and option media
 

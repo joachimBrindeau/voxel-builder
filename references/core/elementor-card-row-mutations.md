@@ -16,8 +16,7 @@ Use for changes to existing card rows: propagate, add, or reconfigure native con
    duplicates of the copied information; retain distinct metadata such as reading
    time and author attribution. Place the group relative to its semantic anchor
    (for example, immediately before the h1), preserving existing media order.
-4. Clone the complete group and regenerate `_rid` values for it and every nested
-   child; when copying a whole card, regenerate its node ID too. Preserve dynamic
+4. When **copying**, regenerate `_rid` for the group and every nested child and remint any copied legacy `_id` that would collide. When copying a whole card, regenerate its node ID too. Check `_rid` and `_id` separately within their owning repeater: the editor flattens `children` into that tree, but independent menus and filters have their own identities. For existing collisions, preserve the first claimant and remint only later duplicates after checking references. A repeated ID in another independent list is not a defect. Preserve dynamic
    expressions, action envelopes, field labels, icons and tooltips; equality of
    visible text alone misses those behaviors. Apply the standing
    pill/button variant rule: selecting a source row does not by itself authorize an
@@ -37,6 +36,45 @@ Use for changes to existing card rows: propagate, add, or reconfigure native con
    execution: a third-party service cannot be assumed to fetch a local `.test` URL.
    Keep preparation, application/readback and browser acceptance as separate verdicts;
    a prepared manifest or successful dry-run establishes no saved or rendered change.
+
+## Static row copy edits
+
+Use when a request names a document, node ID and row ID and asks for different wording
+in that one row (body, heading, pill or button label).
+
+1. Read the row through the site MCP `get-page-structure` (`element_id`,
+   `include_content: true`) for ownership and staged state, then take the typed preimage
+   from a fresh export. Match `_rid.value`. Confirm the cell is a static `string`, not a
+   `vx` or `@tags()` binding, and keep its tag, style and markup envelope: a `rich_text`
+   body keeps its single `<p>`.
+2. Read the sibling rows of the same card (pill, heading, buttons, action types and
+   destinations) and the rendered card on a consumer before drafting, so the wording
+   agrees with what the neighbouring controls do. Confirm consumers by fetching each
+   candidate URL and requiring the card's `data-id` in the HTML. A
+   `_elementor_data LIKE '%<template id>%'` query only lists candidates: it also matches
+   unrelated numbers and reused section anchors.
+3. Draft from facts the site already states, then run the mandatory Humanizer and a
+   hash-bound independent review per SKILL.md Natural editorial writing. Dispatch the
+   reviewer as soon as the receipt exists; prepare the write and the browser baseline
+   while it runs, and apply only after its verdict.
+4. Capture live lint for the document before choosing the writer.
+   `elementor:apply-data` validates the complete candidate, so one baseline finding
+   anywhere in the document refuses `--prepare` for an otherwise one-cell change. The
+   usual case is `stale-action-payload` on a sibling button that was duplicated in the
+   editor and switched to another action type. A wording request is scalar-only: use
+   the scalar route in [dynamic label modifiers](#dynamic-label-modifiers) step 4 and
+   keep the baseline finding out of the delta. Report it with its row ID and the
+   [stored action repair](../ef/actions.md#stored-action-repair) it needs; that cleanup
+   is a separate authorization, not a way to make the manifest validate.
+5. A request sent from a `wp-admin/post.php?action=elementor` URL means the user has
+   that document open. The editor keeps the tree it loaded, so a later Update from that
+   tab overwrites a data-level write. Check `post_modified_gmt` for a save made minutes
+   earlier, bind the write to the current stored preimage, and tell the user to reload
+   the editor before saving again.
+6. After exact readback and purge, verify on at least two consumer types at desktop and
+   phone widths: the new paragraph, unchanged sibling labels and destinations, and one
+   real activation per action (settled URL for links, the specific open dialog for
+   modals) compared with the pre-write baseline.
 
 ## Heading-adjacent label propagation
 
@@ -272,7 +310,10 @@ For multi-value metadata repairs, bind the row to its own verified label/title e
    complete expected label. Test hover separately when claiming pointer support: a
    hover timeout does not negate a passing focus path or establish pointer acceptance.
    Inspect current emitted markup and handler when selectors or behavior differ rather
-   than adding a second tooltip implementation.
+   than adding a second tooltip implementation. For touch, distinguish an independent
+   hit target from a tooltip span nested inside a navigation link. Verify trusted touch
+   on the intended target; adjacent inert taps do not test the anchor. Without an open
+   tooltip, leave full-label paint, clipping, dismissal and re-reveal untested.
 5. Compare the original ordered label/destination inventory and icon/count checks after
    rendering. Scope visible-label collection to the preview when a tooltip duplicates
    text in the DOM; whole-trigger `textContent` can otherwise manufacture a preservation
@@ -287,19 +328,38 @@ For multi-value metadata repairs, bind the row to its own verified label/title e
 4. Prove an allowlisted full-tree delta before preparing the guarded manifest. If full-document validation rejects pre-existing cells, separate them from the paragraph change; inspect current schema/default semantics before any minimal normalization and capture computed-layout baselines for affected nodes. A validator's objection alone does not authorize broad cleanup or prove that omission preserves rendering.
 5. Apply through the supported mutation owner, read back the entire tree, and purge. On the public profile, assert that the H2's next element is the paragraph in the same `.ef-card`, the expected profile name resolves, and no literal `@post` expression remains. Inspect `strong`, `em`, and `br` descendants, settled desktop/mobile screenshots, horizontal overflow, and console findings. Compare any normalized layout nodes against their pre-write computed columns and widths; report normalization separately from copy changes.
 
+## Shared benefit grids
+
+1. Match the screenshot’s H2 on the public **detail** URL to its `.ef-card[data-id]`, section and Elementor document. Confirm the `single` assignment with `voxel_templates`, then inspect `elementor_export` and `voxel_post_data`. A sector hub can mention the same use case but use another template. Enumerate published CPT IDs and permalinks through the paginated REST collection, reconcile unique IDs with `X-WP-Total`, and check the rendered document on each URL. A sector path prefix misses records outside that hierarchy.
+2. Separate layout consumers from editorial targets. For MyProof `usage`, inspect `features_selection`, `industry`, `pros_title` and `pros_list`. Select copy targets by the verified feature relation, not slug fragments or a nonempty industry. Keep the H2 and loop bound to the record. Check the full text of any proposed intro source: a populated excerpt can repeat unsupported claims or belong to a related preview. When there is no suitable intro field, use mutually exclusive native render predicates on the verified feature binding (e.g. `@post(features_selection.:title)`), with one [paragraph after the H2](#dynamic-section-introduction-rows) per branch. Inventory missing and multiple matches before writing.
+3. Inspect the left card’s root `content_blocks` for an actual `kind: media`, `media_type: icon`, `media_icon` row with responsive `media_position: top-edge`. Preserve slug-gated screenshots; they serve a different purpose. A dormant icon cell on a text row is not edge media. On the right loop card set `own_height` as `ef-responsive-boolean` with `boolean(false)` at desktop, tablet and mobile. Leave the sticky intro’s independent sizing alone: sticky can force own height. Preserve tracks, loop bindings and unrelated rows.
+4. Reverse only the intended changes on a copy and require typed-tree equality before the [guarded write](elementor-mutation-tools.md#choosing-the-mutation-tool). For combined layout and copy work, [measure the grid](../verification/browser-layout-patterns.md#sticky-split-section-acceptance) with the original varying-length titles first, then repeat against the reviewed record copy. Uniform short headings can conceal an unfixed sizing setting.
+
+## Header metadata grouping
+
+1. Resolve the target and exemplar `single` assignments with `voxel_templates`, then confirm each against a public record. Match the rendered header card's `data-id` to the typed export: a localized post-type label can differ from both its registry key and the library title. Export both owners and take the target badge text, destination and heading as the browser baseline.
+2. Reuse the target badge's existing group; keep the badge, action and order intact. For a same-row spread, set native `inline: true` and `position: spread`, and append one Text row with Field enabled and a new `_rid` to the group's `children`. Match the exemplar's active label, value, typography and label media, not its unrelated siblings or article-specific tooltip. For “Mis à jour le,” keep the label separate from the `vx` value `@post(date_modified).date_format(j F Y)` when that is the exemplar's binding: the date belongs to the current record, not its parent, the template, or a source-review timestamp.
+3. Reverse only the alignment change and row insertion in a candidate copy; require exact typed-tree equality with the export before strict validation. Use the [guarded writer](elementor-mutation-tools.md#choosing-the-mutation-tool). Until save and readback pass, report the candidate as prepared, not applied.
+4. On two public records with different modification dates, compare each rendered `.ef-datafield-label` and `.ef-datafield-value` against that record's native REST modified date in the site's locale. In the identified header card, require exactly one matching Field in the badge's inline Spread group. After layout settles at desktop width, compare the badge and Field rectangles: require vertical overlap and check their intended left-to-right order with no horizontal overlap. Click the badge and check the settled parent URL; an unchanged stored action does not prove navigation. Resize to a representative phone width and measure the same group again: native Spread styling can make Fields full width, so record whether the Field wraps and stays within the card and viewport. If one line is required on mobile too, wrapping is an unmet requirement, not a pass or permission to add custom CSS.
+
 ## Card action grouping
 
-1. Enumerate current published pages and reusable templates, then export their complete
-   `data` arrays. Traverse atomic `elType: ef-card` nodes and nested content-row children;
-   classify matching bottom action pairs as loose rows, existing groups needing settings,
-   or already-converged groups. Keep revisions, trash and unrelated single-button cards
-   outside the write set; count changed and already-correct owners separately.
-2. Resolve the current group Part before authoring. For inline footer actions, use
+For suspected stale JSON, mismatched button styling or copied destinations, first follow [stored action repair](../ef/actions.md#stored-action-repair) to separate intentional presentation from persisted defects.
+
+1. For a selected card set, match the public section's ordered card `data-id` values and
+   headings to the same parent in a fresh typed export. For a site-wide change, enumerate
+   published pages and reusable templates first. Classify actions as loose rows, existing
+   groups needing changes, or already correct; exclude revisions and unrelated cards.
+2. Resolve the group Part before authoring. For inline footer actions, use
    `inline: {"$$type":"boolean","value":true}` and
    `placement: {"$$type":"string","value":"footer"}` on a root `kind=group` row.
-   `position` selects alignment, not the card surface; preserve it unless alignment is
-   requested. Historical `layout=inline` examples do not establish the current shape.
-3. Reuse an existing action group when possible; otherwise wrap the original button rows
+   For right alignment, set `position: {"$$type":"string","value":"right"}` on the
+   existing footer group, not on the card or its buttons. Preserve `position` when
+   alignment is outside scope. Historical `layout=inline` examples do not establish
+   the current shape.
+3. Distinguish **move** from **copy**. For a column move, match the heading, media and CTA to their nearest `.ef-card[data-id]` inside the same section. Trace the button's label and link to its nested `_rid` and parent group in `settings.content_blocks.value`; a footer may render after the image even when it is stored first. If the requested action is the group's only child, move the entire group once to the target card after its copy. Preserve group and child `_rid`, legacy `_id`, placement, tooltip and action payload. If the group has other children, keep unrelated actions in place. Check for an existing destination footer and ID collisions before moving. Apply [core rule 5a](rules.md) to the moved button only: record any removal of an explicit variant separately from the move, and verify the resulting paint rather than copying the previous section’s color. Reverse the move and only the recorded cell changes on a detached copy; require exact preimage equality. Never regenerate IDs as for propagation.
+
+   Reuse an existing action group when possible; otherwise wrap the original button rows
    in `children: {"$$type":"ef-content-block-rows","value":[...]}` without rewriting
    their labels, IDs, action payloads, variants or order. Prove the bounded delta by
    cloning the candidate, restoring only the allowlisted content-block paths from the
@@ -309,12 +369,17 @@ For multi-value metadata repairs, bind the row to its own verified label/title e
    `elementor:apply-data` manifest and apply its original hashes with a private rollback
    bundle. Re-export every changed document and compare the entire tree; finish with
    live lint and full rebuild-purge rather than treating exact persistence as rendering.
-5. In the browser, require the owning `.ef-card-footer` to contain
+5. For each requested split, require one CTA with the expected label and link in the text card and none in the photo card. At desktop, tablet and phone widths, compare the CTA’s left edge with the heading and its top with the bottom of the last copy block. Check the actual grid tracks and stacked reading order; an image-first section stays image first. Click through to the settled destination. Compare the decoded image’s frame, `object-fit` and crop before and after: removing the last footer can turn the source into a media-only card that fills the taller grid row. Inspect the resulting crop before proposing any separate `own_height` change.
+
+   For an inline footer group, require the owning `.ef-card-footer` to contain
    `.ef-card-content-group--inline.ef-card-content-group--footer`; inspect its
    `.ef-card-content-group__members` for row direction, wrapping, exactly the expected
-   controls, and in-bounds button rectangles at desktop and mobile widths. Inspect
-   settled screenshots for every label's actual paint and exercise preserved actions.
-   A transparent action-only card can have a valid footer without a visible card border;
+   controls, and in-bounds button rectangles at desktop and mobile widths. For right
+   alignment, compare the last action's right edge to the members container's right
+   edge; the `--position-right` class alone does not establish layout. Inspect settled
+   screenshots for label paint and click preserved actions; for a scroll action,
+   require the intended section to enter the viewport. A transparent action-only
+   card can have a valid footer without a visible card border;
    use owner-scoped DOM structure as well as pixels to identify its surface.
 
 ## Dynamic tooltips on existing card rows
@@ -325,37 +390,4 @@ Resolve relation tooltips inside the current row loop: a financeur loop can expo
 
 Test native hover and real Tab entry, `aria-describedby`, Escape, raw-tag absence and viewport bounds. The tooltip runtime suppresses pointer dwell for 150 ms after scrolling: settle scrolling, move away, then re-enter the target before asserting hover. Native one-row overflow reparents hidden members, so compare complete value/link membership independently of mobile DOM order and verify the saved loop ordering separately. Inspect settled desktop/mobile screenshots after dismissing consent through its native visitor control; offscreen consent buttons can retain nonzero rectangles after dismissal.
 
-## Native comparison tables
-
-1. Resolve the comparison's actual public owner and export its complete tree. Record
-   the current options, criteria, values, subtitles and icons as an ordered matrix;
-   establish expected values before authoring. Compare card criteria by identity and
-   label before transposing them, because equal list lengths do not prove row alignment.
-   Prove the native table is absent on the baseline when replacing a card grid.
-2. Use one `ef-card` with a `content_blocks` row of kind `table`. Verify the current
-   `content-block-table`, `table-column-row`, `table-body-row` and `table-cell-row`
-   Parts and the native renderer. Give each column a durable `_rid`; bind each
-   cell's `column` and the single `table_row_heading` to those identities, not labels
-   or indexes. Supply a localized caption; move existing criterion icons to native
-   media on the row-heading cells and keep qualifying notes in `subtitle_enabled` +
-   `description` on their original value cells. Keep the section anchor and introduction;
-   use the native responsive `col_span` to fill the existing grid at each breakpoint.
-3. Confirm that replacing only the comparison subtree explains the full typed-tree
-   delta. Run `wpdev elementor:validate --file <candidate.json> --strict --json`,
-   then use the [guarded data-only writer](elementor-mutation-tools.md#choosing-the-mutation-tool) if there are no editor-save or
-   derived-manifest changes. Re-export for exact equality, run live lint, and purge
-   before loading the canonical URL again.
-4. In desktop and mobile browsers, require exactly one native `.ef-card .ef-table > table`,
-   the ordered `th[scope=col]` and `th[scope=row]` labels, exact cell text (including
-   notes), retained icons, and no legacy cards. Inspect settled captures for wrapping.
-   At a narrow viewport, focus the named `.ef-table` region and use real Right Arrow
-   presses until the last column is fully inside the region. Require the region's
-   `scrollLeft` to change while the page stays horizontally stationary. Content
-   outside the initial screenshot is not lost if reachable; DOM presence and
-   `scrollWidth` alone do not prove reachability.
-
-## Native text and media row capabilities
-
-For native actionable text rows, use a scalar semantic tag such as `p` or `span`; `tag: rich_text` disables actions by design even when `action_enabled` and `action_payload` validate. Confirm an actual anchor and click its destination, not only its label. For profile images, resolve `@post(voxel:avatar.id)` rather than the avatar container tag; verify decoded media in the browser.
-
-For native text rows, wire supporting copy through `subtitle_enabled`, not the reviews-only `description_enabled`. Use consecutive `tag: ol_item` rows for a native ordered procedure; `numbering_enabled` only applies to rich text and is inert on h3. Resolve the exact authored rows before import: schema membership does not prove an active capability. When comparing resolved text, decode HTML entities so safe `R&amp;D` encoding is not mistaken for lost copy.
+Comparison tables, preview-card surfaces and row media capabilities: [card surfaces](elementor-card-surfaces.md).

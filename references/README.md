@@ -21,7 +21,8 @@ owns named brief discovery for workflow-declared fan-out.
 | Full-tree import, native Publish/Update, or a schema-default change | [Document import and save preservation](core/elementor-document-save.md) |
 | PHP patcher, raw compare-and-set, or the storage writer policy | [Surgical mutators](core/elementor-surgical-mutators.md) |
 | Donor replacement, shared sections, responsive wrappers or landmarks | [Template and wrapper mutations](core/elementor-template-mutations.md) |
-| Card labels, Fields, tooltips, action groups or comparison tables | [Card row mutations](core/elementor-card-row-mutations.md) |
+| Card labels, Fields, tooltips or action groups | [Card row mutations](core/elementor-card-row-mutations.md) |
+| Comparison tables, preview-card surfaces or row media | [Card surfaces](core/elementor-card-surfaces.md) |
 | Filter option labels/media, source readiness or profile collections | [Filter mutations and readiness](core/elementor-filter-mutations.md) |
 | Where is a saved Elementor setting enabled? | [Saved setting inventory](core/saved-setting-inventory.md) |
 
@@ -54,7 +55,9 @@ owns named brief discovery for workflow-declared fan-out.
 | Commerce | [Commerce index](voxel/voxel-commerce.md): [products and bookings](voxel/voxel-commerce-products.md), [memberships and paid listings](voxel/voxel-commerce-plans.md), [payment providers](voxel/voxel-commerce-payments.md) |
 | Platform | [Platform index](voxel/voxel-platform.md): [types, taxonomies and roles](voxel/voxel-platform-content-model.md), [widgets and relations](voxel/voxel-platform-widgets-relations.md), [auth, media and async runtime](voxel/voxel-platform-runtime.md) |
 | Voxel `ts-*` widget settings, including `ts-create-post` | [Theme widget reference](voxel/ts-widgets.md) |
-| Which template wins, or which records actually use it? | [Template resolution](voxel/template-resolution.md) for options, assignments and revisions; [template eligibility](voxel/template-eligibility.md) for active owners and record linkage |
+| Which template wins, which records use it, or how can a Main assignment appear in another editor tab safely? | [Template resolution](voxel/template-resolution.md) for options, assignments and revisions; [template eligibility](voxel/template-eligibility.md) for active owners and record linkage; [editor projection](voxel/template-resolution.md#editor-discoverability-versus-registration) for view-only discoverability |
+| Native review lifecycle, rating profiles, imported reviews or upgrade tests | [Review architecture](voxel/voxel-timeline-social.md#review-architecture-and-verification): [native source snapshot](voxel/voxel-timeline-reviews.md), [category profiles](voxel/voxel-per-category-rating-profiles.md), [imported rows](voxel/voxel-imported-reviews.md), [verification matrix](voxel/voxel-review-verification.md) |
+| Regional service filtering or private account proposals scoped by relation | [Regional service filters](voxel/voxel-loop-authoring.md#regional-service-filters); [private owned relation constraints](voxel/voxel-loop-authoring.md#private-owned-relation-constraints) |
 | New-CPT prerequisite failures, lifecycle recovery, or private RFQ/ticket variants | [CPT preflight](../workflows/cpt-lifecycle.md#phase-0--prerequisites) owns plugin prerequisite checks; [lifecycle operations](voxel/cpt-lifecycle-operations.md) covers operational details; [transactional CPT recipe](voxel/transactional-cpt-recipe.md) covers variant deltas. |
 | Which Voxel release added a feature? | [Changelog lookup](voxel/voxel-changelog.md) |
 | Generated assets, relation N+1s, or cache behavior | [Performance patterns](voxel/performance-patterns.md) |
@@ -99,6 +102,7 @@ owns named brief discovery for workflow-declared fan-out.
 | Look up | Reference owner |
 |---|---|
 | Material Symbols names, stored values, and catalog search | [Material Symbols index](icons/material-symbols/README.md) for the generated inventory and repair; [curated picks](icons/material-symbols/top-picks.md) by use case. |
+| Optional native `icon` children bound per Voxel repeater row | [Repeater-row icon binding](icons/material-symbols/lookup-and-repair.md#bind-icons-per-voxel-repeater-row) |
 | Taxonomy **term** `voxel_icon` metadata across EF packs | [Populate taxonomy term icons](icons/material-symbols/lookup-and-repair.md#populate-taxonomy-term-icons) owns this narrow procedure designated by SKILL.md; it is not a Material Symbols-only lookup. |
 | Saved section starters or current widget fixtures | [Template store](../templates/README.md) links its catalog; [example inventory](../examples/README.md) owns fixture provenance. Both are starting data, not schema authority. |
 | Which tags or literals can survive template sanitization? | [Placeholder policy](templates/placeholder-policy.md) |
