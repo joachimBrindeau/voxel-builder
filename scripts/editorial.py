@@ -262,7 +262,7 @@ def run(args, report):
                 data = execute(args, request, step)
             else:
                 data = read(output)
-            validate(step, data, packet, args.model)
+            validate(step, data, packet, report['humanizer_model'] if name == 'n8n-agents-official' else args.model)
             if not cached:
                 write(output, data)
             step['status'] = 'CHECKED'
@@ -289,6 +289,7 @@ def main():
     parser.add_argument('--dir', type=Path, help='private run directory containing input.json')
     parser.add_argument('--site', required=True)
     parser.add_argument('--model', required=True)
+    parser.add_argument('--humanizer-model', help='approved n8n model ID, defaults to --model')
     parser.add_argument('--workflow', choices=['article', 'rewrite', 'glossary'], default='article')
     parser.add_argument('--live', action='store_true', help='include post-publication QA')
     parser.add_argument('--skills', type=Path, action='append', help='explicit skill roots instead of discovery')
@@ -309,7 +310,8 @@ def main():
     else:
         if args.through:
             parser.error('--through must be a skill in this workflow')
-    report = dict(site=args.site, model=args.model, workflow=args.workflow, through=steps[-1]['skill'],
+    report = dict(site=args.site, model=args.model, humanizer_model=args.humanizer_model or args.model,
+                  workflow=args.workflow, through=steps[-1]['skill'],
                   steps=steps, missing=missing)
     if args.action == 'run':
         if not args.dir or not args.dir.is_dir():

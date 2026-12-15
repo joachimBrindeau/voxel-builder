@@ -146,6 +146,12 @@ print(json.dumps({'model':'other','text':json.dumps({'model':'ultra', 'title':'F
                 self.assertIn('model', self.cli('run', code=1)['error'])
                 output.write_text(json.dumps(dict(values, faq=[{'answer': 'https://news.rival.test/path'}])))
                 self.assertIn('competitor', self.cli('run', code=1)['error'])
+            if name == 'n8n-agents-official':
+                values['model'] = 'openai/claude-opus-5-5'
+                output.write_text(json.dumps(values))
+                self.assertIn('model mismatch', self.cli('run', code=1)['error'])
+                self.args.extend(['--humanizer-model', values['model']])
+                self.assertEqual(self.cli('run', code=1)['next'], 'n8n-data-tables-official')
             if name == 'blog-analyze':
                 break
             output.write_text(json.dumps(values))
