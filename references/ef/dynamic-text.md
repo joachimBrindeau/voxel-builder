@@ -352,7 +352,9 @@ If the expression doesn't render correctly, check (in this order):
 
 ### Stage 2 — browser render
 
-After `wpdev elementor:import` lands and the cache is purged, navigate to a representative sample of real posts (one is never enough) in a real browser and inspect the rendered DOM. The browser is the ground truth — Stage 1 cannot detect:
+**When the template must remain unchanged:** Export the actual widget settings and clone them into two preview items with distinct `widget_id` values. Keep their typed settings envelopes and change only the expression under test. Open the owning template with `./wpdev browser <site> '/wp-admin/post.php?post=<template-id>&action=elementor' --session=<task-session> --user=<authorized-editor-id>`; in that editor session call `wp.apiFetch({ path: '/ef/v1/render-batch', method: 'POST', data: { template_id: <template-id>, items } })`. Use the editable template ID, not the public subject's post ID: the route gates on Elementor editability, and Voxel resolves its preview subject from the template. If that subject differs from the regression fixture, use the same test-only `.replace(<preview field value>, <fixture value>)` before the modifier in both items; label this as a preview with a substituted value, not as evidence for the live subject. Parse both returned HTML fragments and assert the exact text. Close the task session without saving and read back the published expression to confirm it stayed unchanged. For modifier development and French agreement semantics, load `offline-french-noun-lookup`.
+
+**After an authorized template change:** Navigate to a representative sample of real posts in a browser after the change lands and caches refresh. Inspect the rendered DOM; Stage 1 cannot detect:
 
 - §5 loop-runtime mismatches (3 identical cards instead of 3 different ones, or vice versa).
 - Cache-staleness (LiteSpeed serving the old CSS/JSON).

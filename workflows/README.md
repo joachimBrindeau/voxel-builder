@@ -20,7 +20,9 @@ field name, or acceptance check is not another task.
      repair rather than re-registering the type.
    - **Editorial:** “Rédige des articles”, “seed le blog”, or a full article rewrite
      starts with [the article contract](content-generation.md#complete-articles) even
-     when the user gives only a topic and count. Visible FAQ writing or FAQ-only review goes to FAQ; JSON-LD goes
+     when the user gives only a topic and count. For [glossary entries](content-generation.md#glossary-entries),
+     use the definition workflow even for a batch. A–Z layout changes belong to Build.
+     Visible FAQ writing or FAQ-only review goes to FAQ; JSON-LD goes
      to settings. Multi-field quality reports (including FAQ rows) go to content review.
      General new field copy goes to content generation; body and requested FAQ rows
      are separate authoring tasks. Exception: complete Organization profiles, imported

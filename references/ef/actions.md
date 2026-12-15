@@ -1,24 +1,24 @@
 # EF Actions Reference
 
-The `ts_actions` prop on `ef-card` is an `EF_Action_Rows_Prop_Type` repeater (atomic V4 envelope `ef-action-rows`) rendered by `parts/actions/actions.php`. Each row carries a `type` selector that drives which sub-fields the resolver consumes; the rendered output is a footer/strip of buttons (or icon-only chips when no label is set). The same composite-repeater pattern is reused by `ef-navbar` under the prefix `cta_` (storage key `cta_ts_actions`, `embedded=true`). Source of truth: `plugins/custom/elementor-framework/includes/catalogs/action-types.php` (per-type metadata + field specs) and `includes/actions/resolver.php` (settings → render model dispatch).
+Resolve the action host from the actual typed document. For native EF card buttons start at `settings.content_blocks.value`, descending into `children.value`. Inspect the row's `type` and `action_payload`, not a guessed `ts_actions` path. Treat classic Voxel rows and prefixed widget controls as separate shapes. Check `includes/catalogs/action-types.php` for per-type metadata and `includes/actions/resolver.php` for what the runtime consumes.
 
 For exact prop envelopes, read the committed SSOT first, fall back to live introspection:
 
 ```bash
 # Offline SSOT (preferred, CI-gated against drift)
-jq '.widgets[] | select(.name=="ef-card") | .props.ts_actions, .rows."action-row"' \
+jq '.widgets[] | select(.name=="ef-card") | .props.content_blocks, .rows."content-block-row".props.action_payload.control' \
   cli/src/generated/widget-schemas.json
 
 # Live fallback
-wpdev elementor:schema <site> ef-card --prop ts_actions
-wpdev elementor:schema <site> ef-navbar --prop cta_ts_actions
+./wpdev elementor:schema <site> ef-card --prop content_blocks
 ```
 
-For known-good rows, dump a real production widget:
+## Stored action repair
 
-```bash
-wpdev elementor:dump <site> ef-card --post <prod_id> --json
-```
+1. Match the document and owning card in the published export, a fresh Elementor model and the public DOM. In the editor inspect `elementor.getContainer('<node>').settings.get('content_blocks').value` and the preview iframe. Resolve the requested `_rid` recursively. If the stored row and model agree, inspect the matched CSS before diagnosing an override: sibling Dynamic actions in a footer can intentionally render filled then transparent. Preserve that hierarchy during icon and data cleanup.
+2. For each `ef-action-payload`, resolve the selector through the host control’s `typeKey` (including `banner_action_type` and `floating_action_type`). Compare each stored key with `control.fields[].types` for a known literal selector. Skip unresolved dynamic selectors and unrelated payloads such as form-field `payload`. Treat an incompatible key as a review candidate, not an automatic deletion: hidden values can be retained intentionally and the resolver may still consume feedback overrides.
+3. For an authorized repair, preserve the selected action's typed destination and context. Remove a copied `link` from an `open_modal` payload without touching `modal_id` or a sibling `action_link`. Preserve meaningful share confirmation text in `toast_message` when converting confirmed stale feedback and no authored toast exists. Keep native empty versus absent semantics. For copied rows, check [repeater identity scope](../core/elementor-card-row-mutations.md#selected-row-propagation). Require an exact full-tree diff before applying.
+4. Exercise each action independently on desktop and phone. Check the settled destination URL and heading for links; for modal actions verify the specific open dialog and close it with Escape. Reload the clean consumer between flows when an embedded dialog can keep navigation pending. Verify both visible glyphs and behavior after reopening Elementor.
 
 ## Action type catalog
 
@@ -26,7 +26,7 @@ The action-type catalog below is generated from `cli/src/generated/ef-catalogs.j
 
 <!-- AUTO-GENERATED:actions START — edit schemas, run `wpdev elementor:docs:gen`, do not hand-edit -->
 
-51 action types from `ef_action_types()` (see `includes/catalogs/action-types.php`).
+53 action types from `ef_action_types()` (see `includes/catalogs/action-types.php`).
 
 Action types are shared by default; entries with a host restriction list the only supported hosts below.
 
@@ -60,6 +60,8 @@ Action types are shared by default; entries with a host restriction list the onl
 | `edit_post` | Edit post | all action hosts | — |
 | `get_directions` | Get directions | all action hosts | `address` |
 | `go_back` | Go back | all action hosts | — |
+| `go_to_next` | Go to next | all action hosts | — |
+| `go_to_previous` | Go to previous | all action hosts | — |
 | `open_flyout` | Open flyout | all action hosts | `flyout_template` |
 | `open_menu` | Open menu | all action hosts | `menu_entries` |
 | `open_modal` | Open modal | all action hosts | `modal_id`, `modal_context_id`, `modal_chat_target` |
@@ -86,7 +88,7 @@ Action types are shared by default; entries with a host restriction list the onl
 
 <!-- AUTO-GENERATED:actions END -->
 
-**Voxel-runtime caveat** (from `action-types.php` header): the resolver returns an empty payload for native Voxel post-state actions (`edit_post`, `delete_post`, `follow*`, `save`, `share_post`, `promote_post`, `add_to_cart`, `select_addition`, `show_post_on_map`, `view_post_stats`, `go_back`, `back_to_top`, publish/unpublish). They render an inert `<button>` outside Voxel's advanced-list template and only become live when the row renders inside it.
+**Runtime ownership:** Check the selected action’s `handler`, `runtime`, `feedback` and availability in `ef_action_types()` before diagnosing an inert button. A Voxel profile alone does not establish that Voxel owns the click handler.
 
 **Crossing into Voxel's renderer — translate value shapes, don't just forward them.**
 Native rows (`handler => ['native_voxel', …]`) leave EF's render path entirely:
@@ -146,11 +148,11 @@ When testing this class of defect, assert against a stub that reproduces Element
 
 ## Action row sub-field shape
 
-The cell table below mirrors the resolved `action-row` sub-schema in `cli/src/generated/widget-schemas.json` (sourced from `plugins/custom/elementor-framework/schemas/parts/rows/action-row.schema.json`). Each cell has its own `$$type` envelope. 18 cells; cal cells **are** in the row repeater (the historical "scalar-only cal" carve-out is gone — unified action surface, see Rule 8 / "doubt every special case" in CLAUDE.md).
+Use the following as a vocabulary guide for older rows, not a storage template. For current native actions read the host's generated control and the typed export: action-specific cells belong under `action_payload.value`, not alongside `type`. Determine applicability and defaults from the selected host, not from the length of the catalog.
 
 | Cell | Type | Default | Used when `type=` |
 |---|---|---|---|
-| `type` | enum (29 ids, see catalog above) | `action_link` | — (drives dispatch) |
+| `type` | host-specific enum | check host | drives dispatch |
 | `label` | string | `''` | any |
 | `icon` | string | `''` | any |
 | `tooltip` | string | `''` | any — non-empty emits `data-tooltip` + `aria-label` |
@@ -179,9 +181,9 @@ Plus the inherited loop-envelope cells from `EF_Loopable_Row_Prop_Type` (`_voxel
 | Email | `send_email` | `email` = `@post(<email_field_key>)` or static |
 | Get directions | `get_directions` | `address` = `@post(location.address)` — always opens new tab |
 | Show on map | `show_post_on_map` | none — page must contain a `ts-map` widget |
-| Open modal | `open_modal` | `modal_id` = target dialog element's `id` |
+| Open modal | `open_modal` | Use the stored picker target, e.g. `tpl:<template-id>`; verify the resolved dialog ID separately |
 | Scroll to section | `scroll_to_section` | `scroll_to` = element id (`#` optional) |
-| Share post | `share_post` | none — Voxel runtime opens share sheet |
+| Share post | `share_post` | Optional `toast_message` for clipboard fallback; preserve the target URL |
 | Add to cart | `add_to_cart` | optional `cart_text` (label override); requires Voxel commerce |
 | Save / Follow post / Follow author | `action_save` / `action_follow_post` / `action_follow` | none — Voxel-runtime, logged-in user |
 | Edit / Delete / Publish / Unpublish post | `edit_post` / `delete_post` / `publish_post` / `unpublish_post` | none — Voxel gates by capability |
@@ -194,7 +196,7 @@ Plus the inherited loop-envelope cells from `EF_Loopable_Row_Prop_Type` (`_voxel
 
 ## Voxel-runtime dependencies
 
-`Resolver::resolve_action_payload()` returns a non-empty `link.url` or `attrs` only for: `action_link`, `get_directions`, `call`, `send_email`, `open_modal`, `scroll_to_section`, `action_gcal`, `action_ical`, `share_post`. Every other action falls into the `default` arm and renders as an inert button unless Voxel's frontend Vue runtime is on the page.
+Use this table to identify the consumer to exercise. Verify the actual rendered target and handler, not just the presence of a button.
 
 | Action | Voxel piece required |
 |---|---|
@@ -203,11 +205,17 @@ Plus the inherited loop-envelope cells from `EF_Loopable_Row_Prop_Type` (`_voxel
 | `action_save`, `action_follow`, `action_follow_post` | Voxel auth + collections runtime; user logged in. |
 | `edit_post`, `delete_post`, `publish_post`, `unpublish_post` | Voxel post-state runtime + post-author capability. |
 | `view_post_stats` | Voxel stats panel (`ts-post-stats` template). |
-| `share_post` | Voxel share-sheet runtime (resolver emits `data-ef-share`; Vue handles open). |
+| `share_post` | EF `assets/js/frontend/action-share.js` handles `data-ef-share` via native sharing or clipboard fallback. |
 | `back_to_top`, `go_back` | None beyond Voxel frontend JS bootstrap. |
 | `open_vx_inbox`, `open_vx_notifications`, `open_vx_cart`, `open_vx_user_menu` | A Voxel **user-bar widget** rendered on the same page (registers the popup targets). Action emits `data-ef-vx-popup="<slot>"`; `assets/js/vx-popup.js` dispatches to the user-bar's existing popup. |
 
-These actions only "wake up" when the row renders inside Voxel's advanced-list template (or any Voxel template that mounts the runtime). Selecting one outside that context renders an inert button — accepted tradeoff for parity with Voxel's selector.
+For native Voxel actions, test with the required record, user capabilities and mounted runtime. Distinguish intentional unavailability from a broken handler.
+
+## Native action tooltip ownership
+
+- Inspect live claimable-post markup first. Voxel claim can consume tooltip text for `aria-label` without emitting `data-tooltip`; EF strips the advanced-list wrapper that owned the tooltip. Use `includes/actions/native-voxel-renderer.php` to decorate the actual interactive root with the normalized payload and enqueue the shared `ef-tooltip` runtime. Keep empty/flyout-suppressed tooltips absent; do not edit vendor markup.
+- Standalone text rows use the existing `tooltip` modifier; keep the field gated by `tooltip` **or** `action` so persisted action-only rows work. In tooltip-only mode, ignore hidden action/disabled values and retain a focusable explanatory trigger. Align RowBuilder gate tests and real disclosure fixtures. Browser rows with actions must use `action_payload` (`ef-action-payload`), not `payload`; otherwise tooltip-only checks can pass without hydrating a real action.
+- Test real hover and focus-visible for pills and buttons on an unverified published post with claim plans enabled, without submitting a claim. Authored disabled claims bypass native rendering and must be focusable with an explanation and no navigation. Park the pointer away from `(0, 0)` so the WordPress admin bar cannot intercept. Purge if the public markup is stale despite reload. Isolate real WordPress HTML Tag Processor tests with their decoder, token map and named-character-reference dependencies, so helper mocks or fallback behavior do not leak across tests.
 
 ## Self-exclusion in relation loops/feeds (#18 — by construction)
 

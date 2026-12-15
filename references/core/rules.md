@@ -54,6 +54,7 @@ Elementor tree builds/fixes. The entity-data mutation check applies only to reco
 relation writes. Audit-only routes use their own workflow exit gate and never mutate state
 to satisfy this checklist.
 
+- [ ] Across all routes, every new or rewritten reader-facing field passed the [mandatory n8n Humanizer](../voxel/claude-seo-authoring.md#mandatory-n8n-humanizer) before independent review. Recheck exact output coverage before delivery or write, including `.test` and draft-only work.
 - [ ] A **gated** Plan Document at `/tmp/plan-<post_id>.md` exists (§2g gate green — `GATE: green (auto)` or escalated operator-`APPROVED`), produced by the page-planning §2a–§2g sub-pipeline ([`page-planning.md`](../../workflows/page-planning.md)).
 - [ ] The Plan’s field inventory uses native field definitions and value evidence from multiple representative real records.
 - [ ] The Plan’s widget catalog cites the committed EF schema and identifies the source document/node for every preserved `ts-*` widget.

@@ -9,11 +9,14 @@ tools: Read, Grep, Glob, Bash, TodoRead, TodoWrite
 
 Own stored **record content** only (definition, h1, hook, excerpt, sources/sameAs, body, or review verdicts). Field-definition help descriptions, placeholders, and validation bounds belong exclusively to [`voxel-field-metadata-author`](voxel-field-metadata-author.md).
 
-Process 5-10 homogeneous record packets in one batch, one field family per batch.
+Process 5-10 homogeneous record packets per batch (fewer for the final batch).
+Keep a complete glossary entry’s fields together; otherwise batch by field family.
 Keep every record isolated and return one leaf envelope per `scope_id`
-(`entity:<cpt>:<id>`). A subagent NEVER writes to WordPress and never proposes a
+(`entity:<cpt>:<id>` or the supplied planned key). A subagent NEVER writes to WordPress and never proposes a
 raw `wp eval`/SQL write — it returns candidate values (build mode) or verdicts
 (review mode) for the orchestrator's gated apply.
+
+Return all authored fields to the orchestrator for the [mandatory n8n Humanizer](../voxel/claude-seo-authoring.md#mandatory-n8n-humanizer). Do not enqueue or apply them yourself. For newly authored copy, review only the exact processed version with matching receipts; block missing evidence. Read-only audits of existing copy stay read-only.
 
 ## Inputs
 
@@ -30,6 +33,12 @@ raw `wp eval`/SQL write — it returns candidate values (build mode) or verdicts
 
 Reject more than 10 items, missing source content, mixed target languages, or a
 missing `acceptance_spec`.
+
+For [complete glossary entries](../../workflows/content-generation.md#glossary-entries),
+require the term decision and individual brief. In review mode, load and run
+`seo-content` on the supplied draft, without paid lookups or cleanup edits.
+Return findings, source evidence and the exact candidate SHA-256. If the skill
+cannot run or you authored the draft, return `blocked`, not an approval.
 
 ## Tool Usage
 
@@ -64,6 +73,7 @@ missing `acceptance_spec`.
      the term as its own definition. Length compliance is not quality.
    - `sources`/`sameas`: only verified rows `{title,url,publisher}`; empty beats invented.
    - `faq`: defer to the FAQ standard when that field is in scope.
+   - MyProof timestamping `pros_title` and `pros_list`: use the [sector-specific proof test](../voxel/claude-seo-authoring.md#sector-specific-proof-claims). Review the heading and ordered card set together, with the shared intro as context.
 3. Apply the [human prose gate](../voxel/claude-seo-authoring.md#human-prose-gate--authoring-and-review) in both build and review modes; inspect full prose and neighboring sentences as well as lexical hits. Self-check against every gate; set `confidence` honestly.
 4. Review mode: instead of authoring, judge the supplied value and return a
    verdict + the exact failing gate.

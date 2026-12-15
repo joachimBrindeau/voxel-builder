@@ -47,15 +47,15 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `media_type` | enum: `''` \| `image` (direct vx) | `''` | Optional image for the comparison value |
 | `numbering_enabled` | `boolean` (direct vx) | `false` | Number the items in rich text |
 | `require_login` | `boolean` (direct vx) | `false` | Require authentication before this action can resolve or execute |
-| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `body` | Visual typography for plain Text content rows, independent of the semantic tag |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `body` | Visual typography for the default Text appearance, independent of the semantic tag |
 | `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
-| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `p` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `p` | Semantic tag for the default Text appearance, or rich-text mode |
 | `tooltip` | `string` (direct vx) | `''` | Plain-text explanation shown on hover and keyboard focus, with or without an action |
 | `tooltip_disabled` | `string` (direct vx) | `''` | Tooltip shown when this action is disabled |
 | `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
-| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
+| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `go_to_next` \| `go_to_previous` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
 | `value` | `richtext` (direct vx) | `''` | Primary Text content-row value |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Shared pill or button colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | Shared pill or button colors |
 
 ### Row surface `content-block-row` — Content block row
 
@@ -68,7 +68,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `appearance` | enum: `plain` \| `pill` \| `button` (direct vx) | `plain` | Choose the canonical Text content-row presentation |
 | `auth_redirect` | `string` (direct vx) | `''` | Optional URL the visitor lands on after a successful login or registration |
 | `brand_color` | `string` (direct vx) | `primary` | Booking accent color |
-| `compare_bar_variant` | enum: `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `white` | Floating bar colors, drawn from the shared surface variant vocabulary so the tray is paintable exactly like a card, navbar, or accordion surface |
+| `compare_bar_variant` | enum: `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `white` | Floating bar colors, drawn from the shared surface variant vocabulary so the tray is paintable exactly like a card, navbar, or accordion surface |
 | `compare_destination` | `source` (nested vx leaves) | — | Optional override for the comparison page the floating tray opens |
 | `compare_fields` | repeater `ef-comparison-field-rows` (nested vx leaves) | `[]` | Ordered comparison fields |
 | `compare_image_field` | `string` (direct vx) | `''` | Optional Voxel dynamic tag used as the image above each comparison column, for example @post(product-brand._thumbnail_id.url) |
@@ -77,7 +77,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `compare_maximum` | `number` (direct vx) | `3` | Maximum persisted comparison selection |
 | `compare_template` | `string` (direct vx) | `''` | Saved Elementor template rendered as each selected item's preview inside the tray |
 | `compare_tray_label` | `string` (direct vx) | `Selected items` | Accessible label for the automatic tray |
-| `compare_variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Comparison button colors — the same vocabulary every other EF button offers, so the tray's action cannot drift from the rest of the interface |
+| `compare_variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | Comparison button colors — the same vocabulary every other EF button offers, so the tray's action cannot drift from the rest of the interface |
 | `description` | `string` (direct vx) | `''` | Supporting subtitle rendered after the primary value, independent of the field label |
 | `description_enabled` | `boolean` (direct vx) | `false` | Show the review count alongside the rating |
 | `disabled` | `boolean` (direct vx) | `false` | Disable this action without removing its configuration |
@@ -107,7 +107,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `label_media_video_url` | `source` (nested vx leaves) | `''` | Video link or file |
 | `label_text` | `string` (direct vx) | `''` | Field label text, independent of the value subtitle |
 | `layout` | enum: `week_view` \| `month_view` \| `column_view` \| `stacked` \| `inline` (direct vx) | `week_view` | Cal.com booker layout |
-| `limit` | `boolean` (direct vx) | `false` | Limit the visible rows of this loop and reveal the remaining items through the shared disclosure control |
+| `limit` | `boolean` (direct vx) | `false` | Limit the visible rows of this group or loop and reveal the remaining items through the shared disclosure control |
 | `max_heading` | enum: `h2` \| `h3` \| `h4` \| `h5` \| `h6` (direct vx) | `h3` | Deepest heading level included in the table of contents |
 | `media_action_enabled` | `boolean` (direct vx) | `false` | Enable an independent action for standalone image media |
 | `media_after_label` | `boolean` (direct vx) | `false` | Place the text row icon after its label instead of before it |
@@ -148,11 +148,11 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `search_archive` | `source` (nested vx leaves) | — | Public page serving the shared search archive, opened when submitting a search |
 | `search_placeholder` | `string` (direct vx) | `Search` | Prompt shown before a visitor enters a query |
 | `search_sources` | repeater `ef-search-source-rows` (nested vx leaves) | `[]` | Ordered explicit public search allowlist, up to 8 sources |
+| `sign_in_method` | enum: `magic` \| `password` (direct vx) | `magic` | The first method shown when signing in |
 | `social_label` | `string` (direct vx) | `''` | Optional divider label between the provider buttons and the email form |
 | `sorts` | repeater `ef-sort-item-rows` (nested vx leaves) | `[]` | Manifest-authorized orderings for the selected results loop |
-| `source_format` | enum: `rich_text` \| `html` \| `plain` (direct vx) | `rich_text` | Interpret rich-text content as HTML with shortcodes, sanitized HTML without shortcodes, or literal text |
-| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
-| `submit_label` | `string` (direct vx) | `''` | Optional submit button label override |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for the default Text appearance, independent of the semantic tag |
+| `submit_label` | `string` (direct vx) | `''` | Optional password or registration button label override |
 | `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
 | `table_caption` | `string` (direct vx) | `''` | Caption |
 | `table_columns` | repeater `ef-table-column-rows` (nested vx leaves) | `[]` | Columns |
@@ -161,16 +161,16 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `table_no_results` | `string` (direct vx) | `No results found.` | No results |
 | `table_row_heading` | `string` (dynamic disabled) | `''` | Optional single row-heading column |
 | `table_rows` | repeater `ef-table-body-rows` (nested vx leaves) | `[]` | Rows |
-| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `h3` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `h3` | Semantic tag for the default Text appearance, or rich-text mode |
 | `target` | `string` (dynamic disabled) | `''` | Comma-separated canonical Elementor element IDs of the compatible EF loops this filter updates |
 | `theme` | enum: `light` \| `dark` \| `auto` (direct vx) | `light` | Light, dark, or automatic theme |
 | `tooltip` | `string` (direct vx) | `''` | Plain-text explanation shown on hover and keyboard focus, with or without an action |
 | `tooltip_disabled` | `string` (direct vx) | `''` | Tooltip shown when this action is disabled |
 | `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
-| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
+| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `go_to_next` \| `go_to_previous` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
 | `url` | `source` (nested vx leaves) | — | Optional absolute booking URL override |
 | `value` | `richtext` (direct vx) | `''` | Primary authored content for text, accordion, and custom-code rows |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | One shared appearance variant for text and accordion rows |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | One shared appearance variant for text and accordion rows |
 
 ### Row surface `field-row` — Field row
 
@@ -243,7 +243,7 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `overflow_limit` | `number` (direct vx) | `0` | Rows shown before the overflow affordance appears |
 | `overflow_suffix` | `string` (direct vx) | `''` | Word after a hidden count of one (for example +1 product) |
 | `overflow_suffix_plural` | `string` (direct vx) | `''` | Word after a hidden count of two or more |
-| `pill_variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Colors for last-level megamenu pills |
+| `pill_variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | Colors for last-level megamenu pills |
 
 ### Row surface `recipient-row` — Recipient row
 
@@ -365,15 +365,15 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `media_video_url` | `source` (nested vx leaves) | `''` | Video link or file |
 | `numbering_enabled` | `boolean` (direct vx) | `false` | Number the items in rich text |
 | `require_login` | `boolean` (direct vx) | `false` | Require authentication before this action can resolve or execute |
-| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for the default Text appearance, independent of the semantic tag |
 | `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
-| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for the default Text appearance, or rich-text mode |
 | `tooltip` | `string` (direct vx) | `''` | Plain-text explanation shown on hover and keyboard focus, with or without an action |
 | `tooltip_disabled` | `string` (direct vx) | `''` | Tooltip shown when this action is disabled |
 | `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
-| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
+| `type` | enum: `''` \| `action_link` \| `open_menu` \| `get_directions` \| `call` \| `send_email` \| `open_modal` \| `open_flyout` \| `scroll_to_section` \| `action_gcal` \| `action_ical` \| `share_post` \| `copy_to_clipboard` \| `add_to_cart` \| `promote_post` \| `action_follow_post` \| `action_follow` \| `action_save` \| `claim_post` \| `relist_post` \| `switch_listing_plan` \| `upgrade_listing_plan` \| `edit_post` \| `delete_post` \| `unpublish_post` \| `publish_post` \| `show_post_on_map` \| `view_post_stats` \| `go_back` \| `select_addition` \| `back_to_top` \| `go_to_next` \| `go_to_previous` \| `action_login` \| `action_register` \| `action_logout` \| `direct_message` \| `direct_message_user` \| `open_vx_inbox` \| `open_vx_notifications` \| `open_vx_cart` \| `open_vx_user_menu` \| `access_markdown` \| `ask_chatgpt` \| `ask_perplexity` \| `ask_claude` \| `ask_copilot` \| `ask_mistral` \| `ask_google_ai` \| `vote_upvote` \| `vote_downvote` \| `set_field_value` (direct vx) | `''` | Choose what opens on click |
 | `value` | `richtext` (direct vx) | `''` | Primary Text content-row value |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Shared pill or button colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | Shared pill or button colors |
 
 ### Row surface `table-column-row` — Column
 
@@ -387,11 +387,11 @@ The tables below enumerate the per-row cell schemas (the prop surfaces parts exp
 | `label` | `string` (dynamic disabled) | `''` | Column heading |
 | `media_enabled` | `boolean` (direct vx) | `false` | Show inline media with this text row |
 | `numbering_enabled` | `boolean` (direct vx) | `false` | Number the items in rich text |
-| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for plain Text content rows, independent of the semantic tag |
+| `style` | enum: `''` \| `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `body` \| `small` (direct vx) | `''` | Visual typography for the default Text appearance, independent of the semantic tag |
 | `subtitle_enabled` | `boolean` (direct vx) | `false` | Show supporting text after the primary value |
-| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for plain Text content rows, or rich-text mode |
+| `tag` | enum: `h1` \| `h2` \| `h3` \| `h4` \| `h5` \| `h6` \| `p` \| `span` \| `address` \| `ol_item` \| `ul_item` \| `rich_text` (direct vx) | `span` | Semantic tag for the default Text appearance, or rich-text mode |
 | `tooltip_enabled` | `boolean` (direct vx) | `false` | Show a tooltip independently of the text row action |
-| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` (direct vx) | `dynamic` | Shared pill or button colors |
+| `variant` | enum: `dynamic` \| `transparent` \| `white` \| `primary` \| `primary_light` \| `primary_white` \| `secondary` \| `secondary_light` \| `secondary_white` \| `positive` \| `negative` \| `gold` (direct vx) | `dynamic` | Shared pill or button colors |
 
 <!-- AUTO-GENERATED:ef-parts END -->
 

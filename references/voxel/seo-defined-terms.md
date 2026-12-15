@@ -295,6 +295,9 @@ setup produces a thin page — the content + linking rows are what make it survi
 - [ ] Lateral links present: verify `hierarchy-<cpt>-siblings` rows exist (they are
       **derived** from `post_parent`, never set directly — see Internal linking).
 - [ ] `post_author` = a credentialed profile (E-E-A-T).
+- [ ] Icon and featured image delivered per the [editorial media contract](editorial-image-run-gates.md#editorial-media-contract):
+      one native icon, one distinct approved image with reviewed descriptive alt,
+      rendered on the single, listing and menu.
 - [ ] Prose autolinking checked at **corpus level** (≥1 prose term link across all
       terms, plus an untouched control), never as a per-page minimum — see
       "Verifying prose autolinking".
@@ -306,6 +309,10 @@ setup produces a thin page — the content + linking rows are what make it survi
       noindex flag remains, Lean SEO must emit no JSON-LD; verify that exact URL
       and defer the positive schema assertion rather than substituting a
       post-type-wide validator sample.
+
+## Creating a glossary record through native REST
+
+Voxel validates required fields even for drafts. Supply the reviewed `title` and `content` via core and required custom fields such as `h1` and `definition` via `voxel_fields` together. If the route lacks `excerpt`, stage a complete draft, verify the returned ID and fields, then use an authorized hash-guarded `post_excerpt` update before publication. Reconcile by slug and status after any error; never assume a failed response means no new record.
 
 ## Creating the first record of an empty glossary CPT
 

@@ -109,7 +109,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 
 <!-- AUTO-GENERATED:ef-parts-index START — edit schemas, run `wpdev elementor:docs:gen`, do not hand-edit -->
 
-33 Part schemas under `schemas/parts/` (sourced from `plugins/custom/elementor-framework/schemas/parts/*.schema.json`). See [EF schema ownership](ef-authoring-ssot.md#schema-ownership) for ownership. This table enumerates the JSON SSOT's owned props, options, sub-parts and widget composers.
+34 Part schemas under `schemas/parts/` (sourced from `plugins/custom/elementor-framework/schemas/parts/*.schema.json`). See [EF schema ownership](ef-authoring-ssot.md#schema-ownership) for ownership. This table enumerates the JSON SSOT's owned props, options, sub-parts and widget composers.
 
 | Part | Title | Prefix | Owned props | Options | Sub-parts | Composed by |
 |---|---|---|---|---|---|---|
@@ -118,7 +118,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 | `button-presentation` | Button presentation | yes | 4 (`icon`, `label`, `tooltip`, `variant`) | `capabilities`, `label_default`, `label_dynamic`, `variant_default` | — | `ef-form`; `ef-navbar` (via sub-part) |
 | `card-settings` | Card settings | no | 1 (`own_height`) | — | — | `ef-card` |
 | `content-block-accordion` | Content block accordion payload | no | 1 (`open`) | — | — | — |
-| `content-block-auth` | Content block auth payload | no | 4 (`auth_redirect`, `mode`, `social_label`, `submit_label`) | — | — | — |
+| `content-block-auth` | Content block auth payload | no | 5 (`auth_redirect`, `mode`, `sign_in_method`, `social_label`, `submit_label`) | — | — | — |
 | `content-block-calendar` | Content block calendar payload | no | 6 (`brand_color`, `hide_details`, `layout`, `mobile_slots_first`, `theme`, `url`) | — | — | — |
 | `content-block-filter` | Content block filter payload | no | 4 (`filter_require_login`, `filters`, `sorts`, `target`) | — | — | — |
 | `content-block-group` | Content block group payload | no | 3 (`inline`, `placement`, `position`) | — | — | — |
@@ -131,6 +131,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 | `content-row-field` | Content row field label | no | 3 (`field_enabled`, `label_media_caption`, `label_text`) | — | — | — |
 | `form-fields` | Form fields | no | 1 (`fields`) | — | `field-row` | `ef-form` |
 | `form-honeypot` | Form honeypot | no | 1 (`honeypot`) | — | — | `ef-form` |
+| `form-notification` | Form notification | no | 2 (`notification_message`, `notification_subject`) | — | — | `ef-form` |
 | `form-recipients` | Form recipients | no | 1 (`recipients`) | — | `recipient-row` | `ef-form` |
 | `form-results` | Form results | no | 2 (`results`, `tie_policy`) | — | `result-content-row`, `result-row` | `ef-form` |
 | `form-success-message` | Form submit behavior | no | 3 (`redirect_destination`, `submit_action`, `success_message`) | — | — | `ef-form` |
@@ -145,7 +146,7 @@ The table below is generated from `plugins/custom/elementor-framework/schemas/pa
 | `sticky` | Sticky | no | 1 (`sticky`) | — | — | `ef-card`; `ef-form`; `ef-navbar`; `ef-wrapper` |
 | `tag` | HTML tag | no | 1 (`tag`) | `allowed_tags`, `default_tag` | — | `ef-card`; `ef-wrapper` |
 | `variant` | Variant | no | 1 (`variant`) | `default_variant`, `variants` | — | `ef-card`; `ef-navbar` |
-| `wrapper-settings` | Wrapper settings | no | 11 (`auto_cols`, `cols`, `floating_kind`, `floating_position`, `mode`, `padding`, `page_size`, `reversed`, `tabs_appearance`, `tabs_color`, `template_id`) | — | — | `ef-wrapper` |
+| `wrapper-settings` | Wrapper settings | no | 13 (`auto_cols`, `cols`, `floating_kind`, `floating_position`, `guest_limit`, `guest_template`, `mode`, `padding`, `page_size`, `reversed`, `tabs_appearance`, `tabs_color`, `template_id`) | — | — | `ef-wrapper` |
 
 <!-- AUTO-GENERATED:ef-parts-index END -->
 

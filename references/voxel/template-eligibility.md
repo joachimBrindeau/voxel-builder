@@ -10,7 +10,12 @@ replace the build, mutation, or browser-acceptance gates.
    command help before adding output flags. Record each candidate's source kind, configured
    role, template ID and tree state. Treat assignments and widget-reference counts as
    configuration evidence, not proof of frontend use: resolver-owned singles can have no
-   widget references, while obsolete custom templates can remain assigned.
+   widget references, while obsolete custom templates can remain assigned. Capture the assignment
+   baseline before visiting Voxel's native Edit post type screen: its render handler provisions
+   missing single/card/archive documents and saves their IDs even on navigation. For a strict
+   read-only audit, do not open that screen. If an empty slot was provisioned during an authorized
+   repair, distinguish the generated document from an authored layout and independently check the
+   registered `has_archive` flag before proposing any public route or cleanup.
 2. Reconcile similarly named taxonomies and CPTs using read-only native probes through
    `./wpdev wp <site> eval-file <probe.php>`. Inspect taxonomy object types, published
    record counts, live Voxel field definitions and their actual taxonomy/relation targets.
@@ -35,6 +40,13 @@ replace the build, mutation, or browser-acceptance gates.
 Completion: a reconciled owner manifest linking configured assignments, data usage,
 canonical routes and inclusion/exclusion reasons; no scope expansion inferred from an
 empty template or a legacy-looking name.
+
+## Deploy reusable sections across active singles
+
+1. For each assigned single, inspect its tree and capture a representative public H1, body and existing section count. Distinguish an empty assigned document from an empty public page: the theme fallback may already render a complete article. Identify Elementor-authored records that render their own document and bypass the single.
+2. Reference each shared section with an `ef-wrapper` in template mode; preserve its required `classes`, `col_span` and `row_span` props. Replace an existing inline FAQ at its original position rather than appending a second one. Put the nonempty-repeater condition on the shared section so its heading also disappears on sparse records.
+3. For an empty single, preserve the native body with a verified `@post(:content)` binding and check whether it already contains the H1. Use the supported initial document save rather than manufacturing a preimage for an existing-document repair. For sibling loops, verify the assigned card has a renderable tree for each eligible CPT; a published but empty preview template is not a fallback. Use a linked sibling title when no usable card exists and verify its destination.
+4. Open an actual URL per affected type: compare H1 and body to baseline, count the FAQ once, and exercise a real sibling link. Check populated and empty sections separately. If no record has sources, report only the empty-state result, not positive rendering. Report self-authored pages as exclusions, not silently updated singles.
 
 ## 1. Establish value provenance and record linkage
 

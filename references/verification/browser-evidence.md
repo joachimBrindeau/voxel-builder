@@ -25,9 +25,15 @@ Use for exact-before/after evidence, confidential comparisons and drift attribut
 4. Record per-URL checks, expected and observed URL sets, interaction destinations,
    screenshots inspected, and fingerprints of the actual stored trees and serving assets.
    Retain the complete artifacts alongside the verdict rather than only stdout excerpts.
+   When focus reaches a control during ongoing scroll but the next measurement times out, retain the partial geometry and the command failure separately. Repeating the timeout through a second browser transport still does not establish a settled offscreen focus defect. Do not equate scroll-in-progress, or a successful key dispatch with a missing readback, to a pass or failure of visible focus.
 5. On resume, verify those fingerprints and consume the existing report. Rerun only
    changed or missing scopes; a partial export cannot prove equality even when its hash
    matches the earlier fragment.
+6. In a long public URL sweep, if Chromium starts returning `ERR_NETWORK_CHANGED`
+   followed by interrupted navigations while the site still responds, preserve the
+   failed receipts. Restart the browser between bounded batches and retry only
+   URLs without a passing receipt. Reconcile the union of passed record IDs against
+   the original inventory; an interrupted navigation is not evidence about paint.
 
 ## Intended-behavior RED for native text repairs
 

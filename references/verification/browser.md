@@ -100,7 +100,7 @@ For loops, assert a meaningful cardinality rather than `> 0`: derive expected me
 from the final target corpus, not a partial-import sample or the donor's count. For
 hierarchical articles, compare exact canonical URL sets: root children, leaf ancestors,
 and siblings excluding self, parent and other branches. Exercise both populated and empty
-relations so a permanently visible gate cannot pass. Walk native pagination, deduplicate
+relations so a permanently visible gate cannot pass. A gate on a heading card does not hide a sibling loop's default placeholder: when an optional relation should be silent, set the loop owner's `empty_icon`, `empty_title`, and `empty_subtitle` to empty strings and assert absence on the leaf. Walk native pagination, deduplicate
 all rendered article URLs, and compare the complete set with the import ledger; one page's
 count cannot prove corpus coverage. Verify the first and last expected titles, then assert
 the first non-loop sibling still contains its heading/copy/form. EF/Voxel loop context can
@@ -189,6 +189,8 @@ either is reported:
   return nothing, which is indistinguishable from a page that failed. Split it:
   scroll with several short `eval` calls, then read counts with one-expression
   evals. Distrust any "no result" that a simpler call contradicts.
+
+For a below-the-fold interactive widget in Chromium, bring the task-owned tab to the foreground (`Page.bringToFront` with CDP), scroll the real control into view, and wait for its runtime readiness marker before typing. A hidden tab can leave intersection-deferred widgets uninitialized even when their controls have nonzero viewport rectangles.
 
 Reusing one `--session` across pages also fabricates errors: state from an
 earlier page (a third-party widget such as reCAPTCHA, for example) surfaces in

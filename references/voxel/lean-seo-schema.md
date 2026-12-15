@@ -34,7 +34,7 @@ Schema config is keyed by **target**, retrieved via `lean_seo_schema_get_configs
 
 CRUD: `lean_seo_schema_save_config($target,$config)`, `lean_seo_schema_delete_config($target)`. A stored value counts as a config only if it has `@type` or `@graph` (`lean_seo_schema_is_config`).
 
-Writing a target option **directly** with `update_option()` bypasses that flush, so renders keep serving the day-long cached config and the edit looks inert. Either go through `lean_seo_schema_save_config()` or call `lean_seo_schema_get_configs( true )` before verifying. Verify a graph with `lean_seo_schema_render_graph( $target, $post_id )`, which returns the node list; `lean_seo_schema_render()` returns only the first node, so a property on a later node reads as missing.
+Use the [schema owner](../core/command-surface.md#schema-lean-seo) for changes. Direct option writes bypass cache invalidation. For renderer diagnostics, inspect `lean_seo_schema_render_graph( $target, $post_id )`, not just the first node returned by `lean_seo_schema_render()`. Check the final public script separately: EF can supply sections and typed video facts only after rendering the document.
 
 Each entry is a JSON-LD skeleton whose leaf values are **source strings** resolved at render time. Reserved keys (`LEAN_SEO_SCHEMA_RESERVED_KEYS`): `@type, @id, @graph, @each, @ref, @filter, @list, @require` (plus `@map` inside `@each` templates). Shape:
 
@@ -64,7 +64,8 @@ A config may be a single node (`@type` + properties) or a `@graph` array of node
 
 **Never restate a scale or derived value Voxel already computes.** Voxel stores review scores on a `-2..2` scale but its dynamic tag and the review-stats widget both present `round(score + 3, 1)` out of 5 — so binding schema to the raw meta emits a rating that contradicts the visible stars. Bind `voxel_tag:` instead, which returns the theme's own rendered value (and an empty string when unreviewed, gating the node for free). Before marking up any Voxel-derived number, check `app/dynamic-data/data-groups/` for a conversion.
 - **`@list: [<source>,...]`** — resolve each to a flat, empties-dropped array.
-- Object pruning: a node with 0 properties, or only static `@value:` literals and no dynamic child, is dropped.
+- Object pruning: a node with 0 properties, or only static `@value:` literals and no dynamic child, is dropped. This silently removes a literal-only `PostalAddress` (and a literal-only Organization in a preview): bind at least one property dynamically, e.g. `addressCountry: var:country_code` after setting the `country_code` site variable, or keep `@require: var:site_url` plus a `var:` logo on the parent.
+- Homepage fallback Organization: Lean SEO adds a thin `site#organization` node unless the graph already has an Organization; type checks follow the compiled Schema.org hierarchy (`lean_seo_schema_type_is_a`), so `ProfessionalService`/`LocalBusiness` count. Use one Organization `@id` across front page, posts and services, and confirm the home graph has exactly one organization node after purge.
 
 ## Source grammar — `prefix:key|transform|transform`
 
@@ -88,7 +89,7 @@ A config may be a single node (`@type` + properties) or a `@graph` array of node
 | `var:` | lean-seo site variable (`lean_seo_var`); `tel`-typed vars phone-formatted | sources/post.php |
 | `option:` | **Allow-listed** wp_options only (`blogname, blogdescription, siteurl, home, timezone_string, date_format, time_format, WPLANG`; filter `lean_seo_schema_allowed_options`) | sources/post.php |
 | `aggregate:` | `aggregate:post_type.meta_key.stat` — `avg`/`count`/`best`/`worst` over published posts, SQL, 1h cached | sources/aggregate.php |
-| `query:` | **Site-specific** published-ID lists — only `query:org_ids` / `query:glossaire_ids` exist; other keys return null | sources/query.php |
+| `query:` | Registered published-ID lists and exact EF server-rendered windows: `query:listing:<post_type>:<element_id>` | sources/query.php |
 | `@value:` | Static literal (`@value:5\|int`); statics don't count as "dynamic" for object pruning | sources.php (special) |
 | `@ref:` | Entity reference → `{"@id": "..."}` (`self#frag`, `site#frag`, `relation:field`, `hierarchy:scope`, `parent:type`) | sources/ref.php |
 | `concat:` | Join resolved sources; segment[1] is the reused separator | sources.php (special) |
@@ -121,6 +122,12 @@ The relation→`@each`→`related:` triad is how a Voxel post's related items be
 - **Author archives** → the `profile` CPT config renders against the linked profile post (substrate §author↔profile; filter `lean_seo_schema_author_context`).
 - **BreadcrumbList** (`modules/schema/breadcrumb.php`) is emitted from the parent-derived permalink hierarchy — same ancestry `hierarchy:` reads. Reuse this emitter instead of adding a second configured node. Expect one node on a deep child trail; the emitter intentionally omits front-page and shallow Home → Current trails, so a root article need not contain BreadcrumbList.
 
+## Exact listing acceptance
+
+Bind `@each` and the enclosing `ItemList`'s `@require` to the same `query:listing:<post_type>:<element_id>` source. Use `row:position|int` and `related:permalink`; verify the exact ordered URLs against the authored listing, not nearby CTAs, duplicate detail links, or a separately queried inventory. The explicit-subject preview may omit an SSR-only list because it does not render EF; verify the complete graph in public HTML after guarded save/readback.
+
+Test direct page 2, filters and empty responses, then repeat through native pagination, filters, and history without reloading. EF can replace cards and the canonical while retaining the old JSON-LD script. If the script does not follow the cards, keep only stable page-level semantics until the owning runtime is fixed. Check visible card images separately from detail assets before considering a carousel pilot.
+
 ## Explicit-subject preview acceptance
 
 1. Read `schema_catalog` and the existing target config; preview the proposed graph against at least two published subjects before applying through `schema_set`, then read it back and purge.
@@ -130,18 +137,13 @@ The relation→`@each`→`related:` triad is how a Voxel post's related items be
 
 ## Configure
 
-Admin: **Schemas** page (`lean_seo_schema_page` list + `lean_seo_schema_page_new` editor, `?target=<key>`) — type-cascade + property list + raw-JSON textarea + live Preview. AJAX (`settings/ajax.php`, guarded by `lean_seo_schema_nonce`): `save`, `delete`, `export`, `import`, `preview`, `posts`; every inbound config is `json_decode`d then recursively `sanitize_text_field`d before validation. CLI/inspection — config is **per target**:
-
-```bash
-wp option get lean_seo_schema_targets          # the index of configured targets
-wp option get "lean_seo_schema:org"            # one CPT's config (JSON string)
-wp option update "lean_seo_schema:org" '<json>'
-```
-
-Do NOT write a monolithic `lean_seo_schema` option — it's the legacy shape, auto-migrated to per-target then deleted.
+Admin: **Schemas** page (`lean_seo_schema_page` list + `lean_seo_schema_page_new` editor, `?target=<key>`) — type-cascade + property list + raw-JSON textarea + live Preview. AJAX (`settings/ajax.php`, guarded by `lean_seo_schema_nonce`): `save`, `delete`, `export`, `import`, `preview`, `posts`; every inbound config is `json_decode`d then recursively `sanitize_text_field`d before validation. For per-target changes follow [explicit-subject preview acceptance](#explicit-subject-preview-acceptance); do not edit the database option directly.
 
 ## Gotchas
 
+- **Literal asset URLs rot** — never store a logo or image as `@value:https://<site>.test/...`; it breaks on rebrand and on the production domain. Use `var:site_logo_url` or `post:thumbnail_object`. On a cloned site, audit every target for `@value:` URLs and donor identity before enriching.
+- **Organization facts** — take legal name, address, phone and VAT from the site's own mentions légales (Lean Legal) rather than the old production export, and keep the existing organization `@id`.
+- **Author → publisher link** — check the article’s `author` and `publisher` references against real Person and Organization IDs. Use `worksFor` only for a documented working relationship; a publication credit alone does not establish one. Verify each authorized environment separately.
 - **`voxel:` vs `meta:`** — always prefer `voxel:` for Voxel fields; `meta:` reads raw storage which for relations/locations/repeaters is not the rendered value.
 - **`relation:` needs `@each`** — a bare `relation:services` yields an ID array; assign it to a property only through an `@each` block, else you emit raw IDs.
 - **Public-status filter** — related/relation sources drop non-published posts silently; a draft related item simply won't appear.

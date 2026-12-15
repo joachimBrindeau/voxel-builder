@@ -54,7 +54,49 @@ Verify private-site policy through both a canonical page's robots meta and `/rob
 
 For native robots settings, save one intended switch, wait for settlement, reload, and read back the owner before the next mutation; rapid whole-category saves can overwrite one another. If a shared table projects metadata rows, preserve the robots table's editable boolean schema and the titles screen's Configure-only schema as separate contracts.
 
-`robots.php` → `lean_seo_robots_txt_lines()` emits the standard block + one `Disallow:` per `lean_seo_noindex_paths()` pattern + llms.txt pointers + the AI-crawler block from `lean_seo_settings_map('ai_crawler')` (category `ai_crawler`, a `bot-name => allow|disallow` map, bot names validated `^[a-zA-Z0-9_-]+$`) + `Sitemap:` lines. `indexnow.php` pings IndexNow on publish. HTML sitemap is the `[sitemap]` shortcode, rendering hierarchical types as a `post_parent` tree and non-hierarchical types grouped under their archive link, filtered through the same `lean_seo_post_is_index_excluded()` so it matches XML exactly.
+`robots.php` → `lean_seo_robots_txt_lines()` emits the standard block + one `Disallow:` per `lean_seo_noindex_paths()` pattern + llms.txt pointers + the AI-crawler block from `lean_seo_settings_map('ai_crawler')` (category `ai_crawler`, a `bot-name => allow|disallow` map, bot names validated `^[a-zA-Z0-9_-]+$`) + `Sitemap:` lines. `indexnow.php` pings IndexNow on publish.
+
+### HTML sitemap page port
+
+1. Open donor and target in a public browser. Locate `.lean-seo-sitemap` in the donor, trace it to the native `[sitemap]` shortcode and its Elementor host section, and resolve the target's existing published page ID and canonical path. Freeze the target's existing chrome and eligible canonical URL set. A working directory on the donor is not a content inventory for the target.
+2. Port only the section that hosts the shortcode. Adapt section copy and bindings to the target, preserving its hero and branding. Let Lean SEO render the target's `post_parent` tree and flat post-type groups; copying donor links or rebuilding the hierarchy in Elementor creates a second source of membership. Review the scoped tree delta and use [guarded document save/readback](../core/elementor-document-save.md#full-tree-import-and-save-verification).
+3. If a new canonical path is in scope, rename the same page through the native page owner, then recheck the document and untouched core fields. Use [first-hop redirect checks](lean-seo-redirects.md#verification) before adding a manual rule. Use the authorized cache owner before final verification.
+4. Require the clean path to return `200` with one self-canonical. Extract links from `.lean-seo-sitemap`: reject off-origin links and duplicate content entries, then compare the content URL set with XML `<url><loc>` entries. Expand sitemap indexes; check archive-group links separately. Diff XML membership against the baseline: expect no change except an approved rename. Verify visible nesting with no horizontal overflow on desktop and mobile, then click representative parent and deep leaf links and verify the settled destinations.
+
+#### Creating the page when the target has none
+
+1. Create a published page under `page_on_front` with slug `sitemap`, title "Plan du site", a concise reader-facing excerpt naming the site's sections, `post_content` `[sitemap]`, the site's page `icon` meta, and the Elementor builder metas copied from a sibling builder page (`_elementor_edit_mode=builder`, `_elementor_template_type=wp-page`, `_wp_page_template`, `_elementor_version`). Check `get_page_by_path('sitemap')` first so a rerun cannot duplicate it.
+2. Build the document from the donor's two parts: the target's own page hero wrapper (e.g. its about page hero) with the donor hero rows rebound to the target (`@tags()@post(title)@endtags()` when the page CPT has no `h1` field, `@post(excerpt)` intro), plus the donor's shortcode section (H2 card naming the site + `shortcode` widget `[sitemap]`). Give every node a fresh unique ID.
+3. `elementor:apply-data` refuses a page without an existing builder EF document. For a page created in this task only, seed `_elementor_data` with the built document (`update_post_meta($id, '_elementor_data', wp_slash($json))`), then run `elementor:apply-data --prepare` and the dry run on the same document: the dry run proves schema validity and that the stored hash equals the candidate. Never seed over an existing page; use the guarded write there.
+4. Purge, regenerate Markdown with `lean-seo regenerate-md --all`, rebuild `llms-full`, then run step 4 above. The new page appears in its own XML sitemap and HTML list.
+
+#### Manual redirects (retired pages)
+
+Add a single exact rule through the repository owner, not raw SQL: `lean_seo_redirects_mutate([['type'=>'upsert','old_path'=>lean_seo_redirects_sanitize_path('/changelog'),'new_path'=>lean_seo_redirects_sanitize_path('/'),'code'=>301,'active'=>1]])`. One rule covers both the slashed and slashless request; verify both with redirects disabled after purge.
+
+### Local vs production sitemap parity
+
+Use this before switching a production domain to the local WordPress build. The production site may not be WordPress, so do not assume `wp-sitemap.xml` or `sitemap_index.xml` exist there.
+
+1. Read `Sitemap:` from production `/robots.txt`. Fetch both roots recursively, expanding `<sitemapindex>`, and record `loc`, `lastmod` and image count per URL.
+2. Normalize paths to a trailing slash before computing membership. Then report `only local`, `only prod` and raw `loc` differences separately: a slash-policy mismatch otherwise shows every URL as missing.
+3. For every path, fetch both hosts with the slash and without it, with redirects disabled. Record the status and target, the canonical path, the robots meta and the `<title>`. The canonical on the redirected form is empty, so read it from the URL that returns 200.
+4. Slash policy is set in Lean SEO by `tweak.keep_trailing_slashes`: `0` is the default and gives slashless canonicals plus a 301 from `/x/`. WordPress's `/%postname%/` permalink structure does not decide it. When production serves `/x/` (for example a 308 from `/x`), parity needs `keep_trailing_slashes=1`; otherwise every indexed URL changes at launch. Apply with `lean_seo_settings_set('tweak','keep_trailing_slashes','1','boolean')`, purge, then confirm sitemap `<loc>`s and canonicals end in `/`, `/x` 301s in one hop, and existing redirect rows (stored slashless) still land on the slashed canonical in one hop. Decide per site from that site's own production URLs; sibling sites can differ.
+5. For each `only prod` URL, check whether the local site 301s it in one hop to its replacement, or whether it is a missing page such as a changelog or HTML `/sitemap/`. For each `only local` URL, decide whether it is a new page to be indexed.
+6. Report title and H1 drift per shared URL as an SEO launch risk. Also report extras that production advertises in robots, such as `llms.txt` or `knowledge-graph.jsonld`, when they are missing locally. Local `blog_public=0`, with `noindex` and `Disallow: /`, is expected; flag it only as something that must not be deployed.
+7. Save a per-path table plus the raw JSON under `docs/audits/<site>-sitemap/`. Make no setting changes until the user picks which differences to resolve.
+
+### Post-cutover audit against the replaced site
+
+After the domain points at WordPress, audit production against what it replaced, not only against itself. The old build often stays reachable on its preview host (for example `<project>.pages.dev`), so fetch it per path.
+
+1. Crawl production with the claude-seo crawler and fetch every sitemap URL. Parse every `application/ld+json` block in code: JSON validity, duplicate `@id`, required properties per type (Article headline/dates/author/image/publisher, Service provider/areaServed, Person jobTitle/worksFor/sameAs, Organization logo/address/sameAs). Report empty `sameAs` as needing user-supplied profile URLs; never invent them.
+2. For every sitemap path, compare old vs new main-content word count and heading `id`s. Any page that shrank sharply (a hub page dropping from ~1200 to ~150 words) is an editorial regression to raise with the user, not something to regenerate silently.
+3. Pull Search Console page rows (`gsc_query.py query --dimensions page`). Rows ending in `#fragment` are heading anchors Google surfaces: verify each id exists on the new page and that the fragment really scrolls in a browser. EF rich text slugs H2–H6 ids from the heading text (accent-folded, punctuation to `-`), so old static-site ids match when the heading wording is kept.
+4. Take the ranked URLs from DataForSEO `ranked_keywords` (or GSC) and require each to return 200 with zero redirects; check old aliases (renamed legal pages, retired routes) 301 in one hop.
+5. Check discovery files are Lean SEO's own: `/llms.txt` must start with the site name heading, not a host generator's "Hello world!" list. On Hostinger, turn off the Hostinger Tools `llms.txt` feature on that site only.
+6. Phone, email or VAT values in tool output may be redacted by the agent runtime (e.g. `+336****1400`). Before calling it a site bug, test the raw value's shape in code (contains `*`? E.164 regex?) without printing it.
+7. Resubmit the sitemap in Search Console after cutover (see `claude-seo-blog-runtime`).
 
 ## Permalinks module — URL structure + parent nesting
 

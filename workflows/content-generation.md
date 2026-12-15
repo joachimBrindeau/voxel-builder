@@ -6,9 +6,36 @@ or a body/`description` field — from source evidence, authored to the **field-
 spec** and applied through the sanctioned gated write path. This workflow produces
 content values; it never invents schema and never writes raw meta/SQL.
 
+## Delivery mode
+
+For requested content on a verified local workspace `.test` site, the standing
+instruction is to **publish**. Set WordPress status `publish` for every accepted
+entry, including glossary terms and articles. Proceed through Phases 4–5 without
+asking again or stopping at a draft. Hold failed or unreviewed entries.
+
+An explicit draft-only, preview or no-write request overrides this default.
+Research, suggestions and audits do not authorize creation. Do not release
+unrelated drafts or change indexing. This authorization never covers production,
+remote sites or deployments. Verify the writer’s site and origin before applying.
+
+## Glossary entries
+
+Drafting or rewriting complete glossary entries, even a single term or a list
+without IDs, activates the glossary steps below instead of the article contract.
+Keep field-only edits narrow; a glossary hub layout belongs to Build.
+A complete entry requires the same icon and featured image as a complete
+article: apply the [editorial media contract](../references/voxel/editorial-image-run-gates.md#editorial-media-contract).
+
+Invoke the named skills in phase order. On a skill-loading host, load each skill
+and execute its procedure on the supplied inputs. Record skill, scope, input
+fingerprint, output artifact and verdict. Reading instructions alone does not
+count. Unlike the general methodology fallback, a missing skill, unapproved
+spend or absent required result is `BLOCKED` for affected terms. Continue
+independent terms. Only the orchestrator may spend or write to the site.
+
 ## Complete articles
 
-“Rédige un article”, “seed le blog”, a topic batch or an end-to-end rewrite
+“Rédige un article”, “seed le blog”, a blog topic batch or an end-to-end article rewrite
 activates the [article delivery contract](../references/voxel/article-delivery.md)
 **before research or writing**, even without the words SEO, FAQ, excerpt, image
 or icon. It coordinates the phases below and their specialist handoffs. A named
@@ -19,8 +46,8 @@ different delivery states.
 
 - A CPT single's field is empty, thin, or off-spec across one or many records
   (e.g. glossary `definition`/`hook`/`excerpt`/`sources` backfill).
-- The user asks for new or improved field copy. Choose candidate-only or apply at
-  intake; bulk work stays per-record verifiable in either mode.
+- The user asks for new or improved field copy. Resolve [delivery mode](#delivery-mode)
+  at intake; verify every record independently.
 
 ## When NOT to Use
 
@@ -39,8 +66,8 @@ different delivery states.
 
 ## Entry Criteria
 
-1. Site, target CPT, target fields and record set (IDs, query or planned
-   articles with unique intent and slug) are known.
+1. Site, target CPT, target fields and record set (IDs, query or proposed terms
+   or articles) are known. Pin the target language, country and requested status.
 2. `wpdev voxel:fields` + `wpdev voxel:data` can read the CPT and a real sample.
 3. The 9router endpoint is reachable (`curl $NINEROUTER_URL/api/health`) or an
    equivalent authoring model is available.
@@ -72,8 +99,10 @@ If the field set or record scope is ambiguous, ask one focused question before P
    classification/approval/redacted-excerpt/confidence rows. Unknown is CONFIDENTIAL; redact
    before external models. Author only from PUBLIC or approved INTERNAL_PUBLISHABLE evidence.
    Self-contained transformations may record `dataset_resolution_state: NOT_APPLICABLE` with reason.
-4. Build per-record source packet (`/tmp/gen-<cpt>-<id>.json`) from resolved evidence; capture
-   existing values with `wpdev voxel:data --id=<id>` as rollback evidence.
+4. Build a private source packet per record. Capture existing values with
+   `wpdev voxel:data --id=<id>` for rollback. For new terms check titles, aliases
+   and slugs across statuses; use `planned:<cpt>:<slug>` until an authorized
+   creation returns a real ID. Never pass a planned key to a writer.
 
 ### Field standards (also used by content review)
 
@@ -93,9 +122,25 @@ If the field set or record scope is ambiguous, ask one focused question before P
 
 **Actions:**
 
-1. Apply [`../references/voxel/claude-seo-authoring.md`](../references/voxel/claude-seo-authoring.md):
-   resolve the upstream SEO capability (or read-fallback its methodology; record
-   which). Reader/SERP copy never ships as ad-hoc prose.
+1. Apply [SEO authoring](../references/voxel/claude-seo-authoring.md). For complete
+   glossary entries the orchestrator runs these skills **before** splitting batches:
+   - `seo-dataforseo`: discover the provider and endpoint schemas (including
+     `api_request`). Reuse matching dated results; run the skill’s cost checks
+     before any new calls and account for spend afterwards. Collect volume,
+     organic difficulty, intent and ranked organic URLs per query and locale.
+     Reconcile returned keywords against inputs. Recover truncated responses;
+     keep unavailable metrics null, never zero. Send only public queries.
+   - `seo-cluster` (planning only): compare SERP overlap across the whole list,
+     aliases and existing glossary, article and service targets. Retain the matrix
+     and a decision per seed: new term, improve existing, alias or hold. Resolve
+     flagged pairs before drafting; hold inconclusive conflicts. One definition
+     per distinct intent. Never merge records or manufacture terms to fill letters.
+   - `seo-content-brief`: run new or improve mode for each retained target. Save
+     its primary query, audience, competitor gaps, distinctive example, outline,
+     primary sources and links to the hub and relevant live pages. Adapt the brief
+     to the [defined-term standard](../references/voxel/seo-defined-terms.md) and
+     verified native field limits, not blog word counts or sales CTAs. Verify
+     claims against the actual sources; search results alone are not evidence.
 2. Load the field-scoped length/structure/grammar gates from the Phase 0
    reference into an explicit per-field acceptance spec used verbatim by both the
    author prompt and the Phase 3 QA gate.
@@ -103,7 +148,9 @@ If the field set or record scope is ambiguous, ask one focused question before P
    source for definitional fields.
 
 **Exit:** a written per-field acceptance spec exists (length band, opening form,
-prose rules, source/citation rule, forbidden transforms).
+prose rules, source/citation rule, forbidden transforms). For complete glossary
+entries, reconcile every seed to a decision. Dispatch only retained targets with
+verified evidence, a brief and the required skill results.
 
 ## Phase 2 - Partition and Dispatch Authors
 
@@ -111,23 +158,28 @@ prose rules, source/citation rule, forbidden transforms).
 
 **Actions:**
 
-1. Enumerate leaves as `entity:<cpt>:<id>` and partition 5-10 homogeneous records
+1. Use `entity:<cpt>:<id>` or the planned key from Phase 0. Partition 5-10 homogeneous records
    per batch, waves ≤ host concurrency cap (see
    [`../references/core/parallel-dispatch.md`](../references/core/parallel-dispatch.md)).
 2. Dispatch the [`../references/subagents/voxel-content-author.md`](../references/subagents/voxel-content-author.md)
-   brief (build mode) for each batch, passing the source packet, the per-field
-   acceptance spec, allowed research (e.g. a verifiable Wikipedia/Wikidata fetch
-   for `sources`), and the return schema. Use the dispatch contract’s inline fallback
-   if needed, retaining the concurrent-generation mechanics for authoring.
+   brief (build mode) for each batch, passing the source packet, per-field
+   acceptance spec, allowed research and return schema. For glossary entries
+   include the accepted term decision and individual brief. Use the dispatch
+   contract’s inline fallback if needed; retain the same evidence requirements.
 3. Require one envelope per record+field: `value`, `evidence`, `word_count`/`char_count`,
    `sources` (verified only), `confidence` (`supported` / `needs-source` / `reject`).
    A subagent never writes to WordPress.
+4. Use `creative/humanizer` while drafting. The orchestrator must then run the
+   [mandatory n8n Humanizer](../references/voxel/claude-seo-authoring.md#mandatory-n8n-humanizer)
+   on every newly authored reader-facing field, including short text. Require
+   full coverage before independent fact-checking and review. For glossary entries
+   preserve canonical terms, neutral definitions, factual qualifiers and citations.
 
 **Exit:** candidate values with evidence exist for every record; no author wrote to the site.
 
 ## Phase 3 - QA Gate
 
-**Entry:** candidate values returned.
+**Entry:** candidate values returned with verified receipts for every authored field.
 
 **Actions:**
 
@@ -140,7 +192,14 @@ prose rules, source/citation rule, forbidden transforms).
     verdict records candidate input SHA-256; reject it if current SHA differs. Fresh review
     session follows substantive rewrite unless exact SHA proves unchanged.
 
-3. Confirm unrelated fields are untouched in the candidate set (the author only
+3. Require an independent fact-check and editorial review of the processed copy.
+   For each glossary batch dispatch a fresh `voxel-content-author` in review
+   mode to run `seo-content` on the exact humanized drafts, briefs and evidence.
+   Check intent, usefulness, originality, factual support and E-E-A-T per term.
+   Require an independent verdict and matching SHA-256 for each complete draft.
+   Re-run humanization and independent review after edits; self-review cannot
+   substitute. Report omitted, blocked and unresolved terms alongside drafts.
+4. Confirm unrelated fields are untouched in the candidate set (the author only
    returned the targeted fields).
 
 **Exit:** Every accepted candidate is `supported` and on-spec; blocked fields retain
@@ -150,6 +209,11 @@ and packet fingerprints here. Do not enter apply or claim live verification.
 ## Phase 4 - Apply Through the Gated Write Path
 
 **Entry:** Phase 3 passed for the approved candidates and the exact record delta is authorized.
+Recheck the [n8n Humanizer receipts](../references/voxel/claude-seo-authoring.md#mandatory-n8n-humanizer)
+against the final write payload. Block missing, edited or unreviewed fields.
+For complete articles and glossary entries, hold publication until the
+[editorial media contract](../references/voxel/editorial-image-run-gates.md#editorial-media-contract)
+release evidence exists for that topic's icon and featured image.
 
 **Actions:**
 
@@ -157,10 +221,15 @@ and packet fingerprints here. Do not enter apply or claim live verification.
    discovery, batch preflight, write-time guards and recovery. If an approved CLI
    exception uses a manifest, preserve out-of-scope excerpt and use the owner's
    canonical sanitized values (empty optional repeater cells may be omitted).
-2. Compare each applied record with the approved delta and retained values. Skip
+2. For local publication, recheck identity and slug before creating a record.
+   Bind the returned ID to the reviewed entry. Use the native status owner to
+   set `publish` only with the complete reviewed content. A temporary draft is
+   not delivery. Read back the ID, status and canonical URL on the target site;
+   if the transition fails, report it and reconcile before retrying.
+3. Compare each applied record with the approved delta and retained values. Skip
    proven no-ops; report `APPLIED/ALREADY/FAILED/BLOCKED`. Reconcile ambiguous or
    unrecovered rows before retrying; a manifest is not an atomic transaction.
-3. Verify affected record indexes; purge the authorized cache scope once after
+4. Verify affected record indexes; purge the authorized cache scope once after
    reconciling the batch rather than purging per row.
 
 **Exit:** Every applied record passed the exact readback and derived-state gates;
@@ -172,11 +241,17 @@ failed or blocked rows retain their evidence and recovery status.
 
 **Actions:**
 
-1. Re-read every article (for other backfills, a representative sample: complete,
+1. Re-read every article and glossary entry (for other backfills, a representative sample: complete,
    sparse and typical) through the native owner and
    assert stored value equals generated value; report fill counts per field and
    length min/median/max within band.
-2. Verify the downstream surface: the meta-description resolver, `DefinedTerm`
+2. For each published glossary URL run `seo-page` and `seo-schema` read-only.
+   Verify the exact canonical, title, H1, meta description, sources, related
+   links and [defined-term graph](../references/voxel/seo-defined-terms-schema.md)
+   against the approved fields. Follow the A–Z link to the term and its breadcrumb
+   back in a browser. For explicitly requested drafts stop after native readback and
+   mark live checks deferred; never publish or change indexing to run them.
+3. Verify the downstream surface: the meta-description resolver, `DefinedTerm`
    JSON-LD, TermIndex/tooltip, or card/loop render actually serves the new copy
    (curl/browser, not DB alone).
    - When a record still carries an intentional editorial noindex flag, first
@@ -191,7 +266,10 @@ failed or blocked rows retain their evidence and recovery status.
    - After the one required purge, compare the plain canonical URL with a unique
      cache-busted fetch. They must serve the same final content and metadata;
      differing responses are unresolved cache state, not a completed verify.
-3. Report per-field coverage (`filled/total`), off-spec count (target 0), and any
+   - For complete articles and glossary entries, verify the icon and featured
+     image with alt on the single, listing and menu, desktop and mobile, per the
+     [editorial media contract](../references/voxel/editorial-image-run-gates.md#editorial-media-contract).
+4. Report per-field coverage (`filled/total`), off-spec count (target 0), and any
    records left `needs-source` for human sourcing.
 
 **Exit:** target fields are on-spec and rendered; residual `needs-source` records
