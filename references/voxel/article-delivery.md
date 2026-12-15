@@ -64,12 +64,6 @@ record delta. Compare all remaining bytes. Do not imply schema authorization.
 
 ## Release evidence
 
-Hero image QA blocks only on: legible text or pseudo-text; screen, logo or interface;
-a clearly off-palette colour; eyes cut by the desktop strip; wrong anatomy; collage,
-panels or photographic blur; reference copy; a misleading reading (money handover,
-firing, violence); an off-topic scene. Prompt-detail fidelity, character gender,
-approximate gesture, cut hair and the mobile crop are notes, not rejections.
-
 On a verified local `.test` site, publish each article as soon as its own text,
 image, alt and icon pass; never hold an accepted article for its siblings or ask
 again. Unwrap links to siblings that do not answer 200 yet (keep the anchor text),
