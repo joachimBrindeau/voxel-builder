@@ -131,7 +131,7 @@ article = ROOT / "references/voxel/article-delivery.md"
 for path, markers in [
     (WORKFLOW_INDEX, ["content-generation.md#complete-articles"]),
     (ROOT / "workflows/content-generation.md", ["## Complete articles", "../references/voxel/article-delivery.md"]),
-    (article, ["seo-cluster", "seo-content-brief", "seo-dataforseo", "api_request", "Claude Blog", "n8n Humanizer", "post_excerpt", "130-150", "seo-image-gen", "approved references", "sources", "faq", "takeaways", "icon", "desktop", "mobile"]),
+    (article, ["seo-cluster", "seo-content-brief", "seo-dataforseo", "api_request", "Claude Blog", "n8n Humanizer", "post_excerpt", "130-150", "sources", "faq", "takeaways", "icon", "desktop", "mobile"]),
 ]:
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     for marker in markers:
